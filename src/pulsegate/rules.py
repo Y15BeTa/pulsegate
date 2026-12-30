@@ -437,6 +437,10 @@ class NaturalLanguageRuleCompiler:
                 "role": "system",
                 "content": (
                     "You compile user notification preferences into compact JSON rule patches for PulseGate. "
+                    "Known source names: casual_group (闲聊群), eng_team (研发群), ops_bot (运维机器人), "
+                    "mail.inbox (邮件), cal.primary (日历), mic.desk (麦克风), screen.main (屏幕), sys.monitor (系统指标). "
+                    "Known modalities: chat, email, calendar, audio, screen, device_metric. "
+                    "Give notify_now keyword override rules priority=5 and ignore/mute rules priority=15. "
                     'Return ONLY JSON: {"rules":[{"rule_id":"...","description":"...","priority":5..50,'
                     '"action":"notify_now|digest_later|log_only|ignore",'
                     '"condition":{"sources":[],"modalities":[],"keywords_any":[],'

@@ -425,6 +425,7 @@ class OpenAICompatibleBackend(LLMBackend):
         dotenv_path: Path | str = ".env",
         timeout_sec: float = 45.0,
         http_client: httpx.AsyncClient | None = None,
+        replay_cached_latency_scale: float = 0.0,
     ) -> None:
         if profile_name not in MODEL_PROFILES:
             raise ValueError(f"Unknown model profile '{profile_name}'. Choose from: {sorted(MODEL_PROFILES)}")
@@ -433,6 +434,7 @@ class OpenAICompatibleBackend(LLMBackend):
         self.budget_guard = budget_guard or BudgetGuard(max_calls=80, max_cost_cny=2.0)
         self.timeout_sec = timeout_sec
         self._external_client = http_client
+        self.replay_cached_latency_scale = replay_cached_latency_scale
 
         env_file = load_dotenv_file(dotenv_path)
         self._api_key = os.environ.get(self.profile.api_key_env) or env_file.get(self.profile.api_key_env, "")
@@ -476,6 +478,8 @@ class OpenAICompatibleBackend(LLMBackend):
         req_key = make_request_key(self.profile.name, self.profile.model_id, messages, tag=tag)
         cached = self.budget_guard.lookup(req_key)
         if cached is not None:
+            if self.replay_cached_latency_scale > 0 and cached.usage.latency_ms > 0:
+                await asyncio.sleep((cached.usage.latency_ms * self.replay_cached_latency_scale) / 1000.0)
             return cached
 
         if not self._api_key and self.profile.name != "local":

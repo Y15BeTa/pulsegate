@@ -83,6 +83,15 @@ Evaluated on 240 deterministic multimodal signals across 5 scenarios (`daily_low
 | `c=2` | `direct_push` (Baseline) | 258 | 84,927 | 0.0% | 1426.9 | 0.0% | 100.0% (8/8) | 80.17% |
 | `c=2` | `pulsegate_full` (+L3+L4) | **27** | **6,640** | **92.2%** | **1.3** | **99.9%** | **100.0% (8/8)** | **0.00%** |
 
+### Live Model Verification (`deepseek-flash`, `concurrency=1`, compact 34-signal + 4-chat stream)
+
+| Mode | LLM Calls | Total Tokens | Cost (CNY) | Chat P95 Wait (ms) | P0 Recall | False Alarm Rate |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `direct_push` (Baseline) | 38 | 13,195 | 0.036522 | 25,396.3 | 100.0% (3/3) | 0.00% |
+| `pulsegate_full` | **8** | **969 (-92.66%)** | **0.003462** | **2,756.1 (-89.15%)** | **100.0% (3/3)** | **0.00%** |
+
+Live Chat natural-language rule compilation (`"下午屏蔽闲聊群，但提到上线或故障立刻提醒；把内存告警阈值调到 90%"`) compiled to validated JSON DSL in 1 call (400 tokens, 0.001796 CNY) and immediately took effect on L1/L2 (`l1_dropped: 25→26`, `l2_ignored: 0→4`, `l2_buffered: 6→1`, `l2_notify_now: 3→3`).
+
 ## Natural-Language Dynamic Rule Updates
 
 Users can modify L1/L2 rules directly from the main chat window with zero restart:

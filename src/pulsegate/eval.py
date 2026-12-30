@@ -330,7 +330,11 @@ async def run_live_eval(
         max_cost_cny=max_cost_cny,
         checkpoint_path=checkpoint_path,
     )
-    backend = OpenAICompatibleBackend(profile_name=model_profile, budget_guard=guard)
+    backend = OpenAICompatibleBackend(
+        profile_name=model_profile,
+        budget_guard=guard,
+        replay_cached_latency_scale=1.0,
+    )
     benchmark = generate_live_compact_benchmark(seed=42)
 
     # 1. Direct-Push baseline (concurrency=1)
