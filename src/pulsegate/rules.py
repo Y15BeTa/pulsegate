@@ -423,6 +423,129 @@ class NaturalLanguageRuleCompiler:
             applied_changes=changes,
         )
 
+    @classmethod
+    async def compile_with_llm_async(
+        cls,
+        text: str,
+        manager: RuleManager,
+        backend: Any,
+    ) -> tuple[RuleUpdateResult, dict[str, Any]]:
+        """Use an LLMBackend to compile a natural-language rule request into JSON DSL,
+        validating strictly with Pydantic and falling back cleanly to the deterministic compiler."""
+        messages = [
+            {
+                "role": "system",
+                "content": (
+                    "You compile user notification preferences into compact JSON rule patches for PulseGate. "
+                    'Return ONLY JSON: {"rules":[{"rule_id":"...","description":"...","priority":5..50,'
+                    '"action":"notify_now|digest_later|log_only|ignore",'
+                    '"condition":{"sources":[],"modalities":[],"keywords_any":[],'
+                    '"time_window":{"start_hour":12,"end_hour":18}|null}}],'
+                    '"metric_thresholds":{"mem_pct":90}|{}, "reset":false, "rollback":false}'
+                ),
+            },
+            {"role": "user", "content": f"User instruction: {text}"},
+        ]
+        res = await backend.complete(messages, max_tokens=220, temperature=0.0, tag="rule_compile")
+        llm_meta = {
+            "model": res.model,
+            "tokens": res.usage.total_tokens,
+            "cost_cny": res.usage.cost_cny,
+            "raw_reply": res.text[:280],
+            "used_llm_json": False,
+        }
+        old_v = manager.current.version
+        try:
+            raw = res.text.strip()
+            if "```" in raw:
+                for part in raw.split("```"):
+                    cleaned = part.strip().removeprefix("json").strip()
+                    if cleaned.startswith("{"):
+                        raw = cleaned
+                        break
+            start = raw.find("{")
+            end = raw.rfind("}")
+            if start != -1 and end > start:
+                data = json.loads(raw[start : end + 1])
+                if data.get("reset"):
+                    rs = manager.reset_defaults()
+                    llm_meta["used_llm_json"] = True
+                    return (
+                        RuleUpdateResult(
+                            matched=True,
+                            old_version=old_v,
+                            new_version=rs.version,
+                            summary=f"LLM 编译并恢复默认规则（v{old_v} → v{rs.version}）",
+                            applied_changes=["reset_defaults"],
+                        ),
+                        llm_meta,
+                    )
+                if data.get("rollback"):
+                    prev = manager.rollback()
+                    llm_meta["used_llm_json"] = True
+                    return (
+                        RuleUpdateResult(
+                            matched=True,
+                            old_version=old_v,
+                            new_version=prev.version if prev else old_v,
+                            summary=f"LLM 编译并回滚规则至 v{prev.version if prev else old_v}",
+                            applied_changes=["rollback"],
+                        ),
+                        llm_meta,
+                    )
+
+                nxt = copy.deepcopy(manager.current)
+                changes: list[str] = []
+                for idx, r_dict in enumerate(data.get("rules") or []):
+                    cond_dict = r_dict.get("condition") or {}
+                    # Filter valid modalities only
+                    valid_mods = []
+                    for m_val in cond_dict.get("modalities") or []:
+                        try:
+                            valid_mods.append(Modality(str(m_val)))
+                        except ValueError:
+                            pass
+                    cond_dict["modalities"] = valid_mods
+                    rule = RoutingRule(
+                        rule_id=str(r_dict.get("rule_id") or f"r-llm-{old_v + 1}-{idx}"),
+                        description=str(r_dict.get("description") or "LLM-compiled user rule"),
+                        priority=int(r_dict.get("priority", 12)),
+                        condition=RuleCondition.model_validate(cond_dict),
+                        action=RuleAction(str(r_dict.get("action", "digest_later"))),
+                    )
+                    nxt.rules = [r for r in nxt.rules if r.rule_id != rule.rule_id]
+                    nxt.rules.append(rule)
+                    changes.append(f"{rule.action.value}({rule.rule_id})")
+
+                for metric, val in (data.get("metric_thresholds") or {}).items():
+                    val_f = float(val)
+                    if 1.0 <= val_f <= 100.0:
+                        existing = nxt.metric_thresholds.get(metric, {"warn": val_f, "critical": 95.0})
+                        crit = max(float(existing.get("critical", 95.0)), val_f + 4.0)
+                        nxt.metric_thresholds[metric] = {"warn": val_f, "critical": min(99.0, crit)}
+                        changes.append(f"threshold({metric}.warn={val_f:.0f}%)")
+
+                if changes:
+                    nxt.note = f"LLM NL rule update: {text[:60]}"
+                    applied = manager.apply_ruleset(nxt)
+                    llm_meta["used_llm_json"] = True
+                    return (
+                        RuleUpdateResult(
+                            matched=True,
+                            old_version=old_v,
+                            new_version=applied.version,
+                            summary=f"LLM 编译并热更新规则（v{old_v} → v{applied.version}）：{'; '.join(changes)}",
+                            applied_changes=changes,
+                        ),
+                        llm_meta,
+                    )
+        except Exception:  # noqa: BLE001
+            pass
+
+        # Deterministic safe fallback if LLM JSON did not match schema
+        fallback = cls.compile_and_apply(text, manager)
+        return fallback, llm_meta
+
     @staticmethod
     def _extract_time_window(text: str) -> TimeWindow | None:
         # Explicit hour range like "14-17点" or "下午2-5点"
