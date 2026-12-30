@@ -10,5 +10,6 @@ build/
 .DS_Store
 .env
 .env.*
+!.env.example
 .overnight/
 eval_outputs/
