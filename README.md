@@ -3,9 +3,11 @@
 > Event-driven Personal Agent harness for low-concurrency local models (`concurrency = 1~2`) with high-frequency multimodal signal handling.  
 > 魔搭 AI 公开赛 2027（AI Hackathon Tour 2027）· 方向五 Personal Agent · 课题 5.1
 
+Source: [GitHub repository](https://github.com/Y15BeTa/pulsegate). ModelScope Studio deployment is pending.
+
 ## Architecture
 
-PulseGate separates high-frequency asynchronous multimodal signals from the user's primary chat loop using a **four-layer zero-token-first funnel** and a **preemptive priority scheduler**:
+PulseGate separates high-frequency asynchronous multimodal signals from the user's primary chat loop using a **four-layer zero-token-first funnel** and a **bounded priority scheduler**:
 
 ```text
 Multimodal Async Signals (Microphone Audio / System Telemetry & Screen pHash / Chat & Email & Calendar)
@@ -20,8 +22,8 @@ Multimodal Async Signals (Microphone Audio / System Telemetry & Screen pHash / C
      • Chat natural-language rule compilation (ZH/EN) with instant rollback & L1 threshold sync
      • Sliding-window burst batching (45s) into compact DigestEntry objects
    │
-   ▼ [L3 Preemptive Low-Concurrency Scheduler (concurrency = 1 or 2)]
-     ├── Lane 0 (Highest): Interactive User Chat — always preempts background signal tasks
+   ▼ [L3 Bounded Priority Scheduler (concurrency = 1 or 2)]
+     ├── Lane 0 (Highest): Interactive User Chat — overtakes queued background tasks
      ├── Lane 1 (Urgent):  P0 incident triage & proactive user alerts
      └── Lane 2 (Low):     Periodic batched digest summarization with backpressure protection
    │
@@ -31,6 +33,21 @@ Multimodal Async Signals (Microphone Audio / System Telemetry & Screen pHash / C
        llama.cpp / PolyStrata), and cloud OpenAI-compatible endpoints with hard budget guards
        (--max-calls, --max-cost-cny) and JSONL checkpoint resume.
 ```
+
+## Current delivery
+
+Start with [SUBMISSION.md](SUBMISSION.md) for the requirement checklist, prepared English submission text,
+publication status, and demo links. GitHub/ModelScope publication and registration are not yet confirmed.
+
+```bash
+./scripts/run_demo.sh                          # locked local console; optional audio dependencies
+uv run --frozen --extra audio pulsegate audio-setup  # explicit one-time ASR download
+./scripts/verify.sh                            # tests, offline benchmark, and build
+uv run --frozen pulsegate doctor               # no secrets printed, no model requests
+```
+
+Optional private rule persistence: `pulsegate demo --rules-file ~/.config/pulsegate/rules.json`.
+Only the rule set is saved; chat, audio, and screen frames are not persisted by the web runtime.
 
 ## Quickstart (Zero Hardware, Zero API Keys)
 
@@ -51,6 +68,53 @@ pulsegate demo --host 127.0.0.1 --port 8000
 # or: uvicorn pulsegate.web:app --reload
 ```
 
+## Live Microphone → Local ASR → Event Funnel
+
+Install the optional audio dependencies and explicitly download multilingual Whisper
+tiny once (model cache defaults to `~/.cache/pulsegate/whisper-tiny`, outside Git):
+
+```bash
+pip install -e '.[audio]'
+pulsegate audio-setup
+pulsegate demo --host 127.0.0.1 --port 8000
+```
+
+Open `http://127.0.0.1:8000`, click **开始监听**, and grant microphone permission.
+Speak a short phrase and pause for 0.6 seconds, such as “紧急，服务器故障”
+or “Emergency, there is an urgent server outage”. Watch the recognized text and
+P0 alert, then try an ordinary note and click **汇总普通事件**. Chat also flushes pending
+ordinary digests into its compact context. **停止监听** releases all microphone tracks
+and discards unsent audio; leaving the page also releases the tracks.
+
+The browser AudioWorklet segments speech with a 0.25-second pre-roll, 0.6-second trailing silence, and an eight-second cap; it sends mono PCM16 WAV only to the demo server.
+Serve this demo on localhost: ASR runs on the server machine, not in the browser.
+No browser speech-recognition/cloud service is used. Audio stays in memory; recognized
+text remains in the demo's in-memory event feed. Silent chunks skip ASR and LLM calls.
+ASR runs on a separate CPU worker with two threads and one in-flight request; busy
+chunks are dropped rather than queued. The user chat does not wait in the ASR queue.
+The endpoint accepts up to 10 seconds / 1 MB per request and rejects malformed WAVs.
+
+Optional environment settings: `PULSEGATE_ASR_MODEL` points to an existing
+faster-whisper model directory; `PULSEGATE_ASR_LANGUAGE=zh` fixes recognition to Chinese
+(default: auto). Runtime recognition uses local files only and never downloads a model.
+The initial `audio-setup` step requires internet; subsequent recognition is offline.
+Implementation follows the [faster-whisper API](https://github.com/SYSTRAN/faster-whisper).
+
+Current limits: the eight-second cap can split long utterances, tiny-model accuracy depends
+on language/noise, and RMS gating is not a speech classifier. Urgency is keyword/rule
+based, not reliable emergency detection. Stop aborts the client request; an already
+running local ASR finishes in the background while its single-flight slot stays held.
+
+Verified 2026-12-31: real local ASR transcribed a 4.13-second English TTS utterance
+and generated a P0 alert (first run 1,507 ms ASR). In a separate concurrent check,
+mock chat returned in 24.7 ms while real ASR was still running (604 ms). These are
+individual smoke checks, not latency percentiles or real microphone measurements.
+Real user speech and Chinese microphone accuracy still need a manual field check.
+Browser smoke verification used a synthetic silent MediaStream (not the host microphone):
+AudioWorklet capture → WAV POST → L1 silence drop passed, chat remained usable,
+and stopping set every stream track to `ended`. Dashboard JavaScript syntax and
+responsive rendering were also checked. The offline suite contains 40 passing tests.
+
 ## Live Model Evaluation (Optional, Budget-Guarded)
 
 Copy `.env.example` to `.env` and set the desired provider API key (never commit `.env`):
@@ -70,29 +134,25 @@ Supported OpenAI-compatible model profiles:
 
 All live API calls are guarded by `BudgetGuard` (`--max-calls` and `--max-cost-cny`) and cached to a sanitized JSONL checkpoint (`eval_outputs/live_calls.jsonl`) so interrupted runs resume without duplicate billing.
 
-## Offline Benchmark Summary (`pulsegate_multimodal_v1`)
+## Evaluation evidence (v2)
 
-![PulseGate Evaluation Comparison](docs/comparison.png)
+The [technical report](docs/TECHNICAL_REPORT.md) and [machine-readable snapshot](docs/evaluation.json)
+contain the current offline and fresh local-model comparisons. Earlier v1 figures
+used different mock urgency policies for Direct-Push and triage and are superseded;
+they should not be used as evidence of improved semantic accuracy.
 
-Evaluated on 240 deterministic multimodal signals across 5 scenarios (`daily_low_freq`, `chat_storm`, `repeated_sys_alerts`, `urgent_preemption`, `concurrent_user_chat`) + 18 interleaved user chat turns:
+![Offline v2 benchmark](docs/comparison.png)
 
-| Concurrency | Mode | LLM Calls | Total Tokens | Token Reduction | Chat P95 Wait (ms) | Wait Reduction | P0 Recall | False Alarm Rate |
-| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `c=1` | `direct_push` (Baseline) | 258 | 84,927 | 0.0% | 3298.1 | 0.0% | 100.0% (8/8) | 80.17% |
-| `c=1` | `ablation_l1` (+L1) | 59 | 9,930 | 88.3% | 355.4 | 89.2% | 100.0% (8/8) | 0.00% |
-| `c=1` | `ablation_l1_l2` (+L1+L2) | 27 | 6,556 | 92.3% | 40.3 | 98.8% | 100.0% (8/8) | 0.00% |
-| `c=1` | `pulsegate_full` (+L3+L4) | **27** | **6,500** | **92.3%** | **10.7** | **99.7%** | **100.0% (8/8)** | **0.00%** |
-| `c=2` | `direct_push` (Baseline) | 258 | 84,927 | 0.0% | 1426.9 | 0.0% | 100.0% (8/8) | 80.17% |
-| `c=2` | `pulsegate_full` (+L3+L4) | **27** | **6,640** | **92.2%** | **1.3** | **99.9%** | **100.0% (8/8)** | **0.00%** |
+Mock replay validates queueing, filtering, routing, and accounting. It does not prove
+real reminder quality. Actual local-model runs use the same Qwen2.5-0.5B-Instruct
+4-bit model with response caching disabled. Queue wait is measured separately from
+full response time; **TTFT is not measured**. Chat overtakes waiting background work
+but waits for an already-running request to finish.
 
-### Live Model Verification (`deepseek-flash`, `concurrency=1`, compact 34-signal + 4-chat stream)
-
-| Mode | LLM Calls | Total Tokens | Cost (CNY) | Chat P95 Wait (ms) | P0 Recall | False Alarm Rate |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `direct_push` (Baseline) | 38 | 13,195 | 0.036522 | 25,396.3 | 100.0% (3/3) | 0.00% |
-| `pulsegate_full` | **8** | **969 (-92.66%)** | **0.003462** | **2,756.1 (-89.15%)** | **100.0% (3/3)** | **0.00%** |
-
-Live Chat natural-language rule compilation (`"下午屏蔽闲聊群，但提到上线或故障立刻提醒；把内存告警阈值调到 90%"`) compiled to validated JSON DSL in 1 call (400 tokens, 0.001796 CNY) and immediately took effect on L1/L2 (`l1_dropped: 25→26`, `l2_ignored: 0→4`, `l2_buffered: 6→1`, `l2_notify_now: 3→3`).
+Synthetic English/Chinese ASR tests recognize both urgent examples; the negative
+sentence about a completed fault drill still triggers a false alert. The tiny
+model's rule JSON was invalid and the validated deterministic fallback handled the
+command. See [audio failure evidence](docs/audio-evaluation.json).
 
 ## Natural-Language Dynamic Rule Updates
 
@@ -146,6 +206,26 @@ docs/comparison.png      # Reproducible 4-panel benchmark & ablation chart
 Dockerfile               # Container image for ModelScope Studio / Spaces deployment
 tests/                   # 100% offline pytest suite (adapters, scheduler, rules, budget, web)
 ```
+
+## Local model and live inputs
+
+On Apple Silicon, `./scripts/local_model.sh` starts an optional MLX server on port 8081.
+Set `LOCAL_LLM_BASE_URL=http://127.0.0.1:8081/v1` and `LOCAL_LLM_MODEL=default_model`
+in your private environment or `.env`, then select Local in the console. A 0.5B
+model is an engineering smoke target, not a strong production reasoning model.
+
+```bash
+LOCAL_LLM_BASE_URL=http://127.0.0.1:8081/v1 LOCAL_LLM_MODEL=default_model \
+  pulsegate eval --live --model local --fresh --max-calls 60 --max-cost-cny 0 \
+  --output-dir eval_outputs/my-local-run
+pulsegate audio-eval --output-dir eval_outputs/my-audio-run  # macOS say + ffmpeg; synthetic speech
+```
+
+The console supports opt-in microphone listening, shared-window change detection,
+real host metrics, and optional desktop notifications. Window sharing detects
+visual changes only: no OCR or understanding of screen contents is claimed.
+The Docker/public Studio configuration disables live hardware and paid backends;
+judges can run offline replay without sharing their devices.
 
 ## License
 

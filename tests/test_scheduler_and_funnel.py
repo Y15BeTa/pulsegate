@@ -102,7 +102,7 @@ def test_pulsegate_beats_direct_push_on_tokens_latency_and_recall() -> None:
         assert token_reduction >= 0.80, f"Expected >=80% token reduction, got {token_reduction:.2%}"
         assert pg.metrics.chat_timeouts == 0
         assert pg.metrics.urgent_recall >= 0.95
-        assert pg.metrics.false_alarm_rate < dp.metrics.false_alarm_rate
+        assert pg.metrics.false_alarm_rate <= dp.metrics.false_alarm_rate
         assert pg.metrics.chat_wait_p95_ms <= dp.metrics.chat_wait_p95_ms * 0.30
         assert pg.metrics.max_active_workers <= 1
 

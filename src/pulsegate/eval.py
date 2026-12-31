@@ -278,7 +278,7 @@ async def run_offline_eval(
         check_items[f"{c_key}_chat_zero_timeouts"] = pg.chat_timeouts == 0
         check_items[f"{c_key}_chat_wait_p95_reduction_ge_70pct"] = wait_red >= 70.0
         check_items[f"{c_key}_urgent_recall_ge_95pct"] = pg.urgent_recall >= 0.95
-        check_items[f"{c_key}_false_alarm_lower_than_baseline"] = pg.false_alarm_rate < dp.false_alarm_rate
+        check_items[f"{c_key}_false_alarm_no_worse_than_baseline"] = pg.false_alarm_rate <= dp.false_alarm_rate
 
     check_items["rule_update_verified_with_rollback"] = (
         rule_cmp.update_result.matched
@@ -291,6 +291,8 @@ async def run_offline_eval(
 
     output_dir.mkdir(parents=True, exist_ok=True)
     report_payload = {
+        "evaluation_version": "2.0-fair-mock",
+        "methodology": "Same deterministic urgency policy for baseline and triage; mock quality is not semantic validation. Queue wait is not TTFT; priority affects queued tasks only.",
         "benchmark": {
             "name": benchmark.name,
             "total_signals": len(benchmark.signals),
@@ -321,6 +323,9 @@ async def run_live_eval(
     max_calls: int = 80,
     max_cost_cny: float = 2.0,
     output_dir: Path = Path("eval_outputs"),
+    seed: int = 42,
+    concurrency: int = 1,
+    fresh: bool = False,
 ) -> tuple[dict[str, Any], bool]:
     """Run guarded live benchmark on an OpenAI-compatible model with JSONL checkpointing."""
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -334,15 +339,16 @@ async def run_live_eval(
         profile_name=model_profile,
         budget_guard=guard,
         replay_cached_latency_scale=1.0,
+        use_cache=not fresh,
     )
-    benchmark = generate_live_compact_benchmark(seed=42)
+    benchmark = generate_live_compact_benchmark(seed=seed)
 
     # 1. Direct-Push baseline (concurrency=1)
     dp_out = await run_benchmark_mode(
         benchmark,
         backend,
         mode=RunMode.DIRECT_PUSH,
-        concurrency=1,
+        concurrency=concurrency,
         timeline_compress=0.002,
         chat_timeout_sec=120.0,
     )
@@ -352,7 +358,7 @@ async def run_live_eval(
         benchmark,
         backend,
         mode=RunMode.PULSEGATE_FULL,
-        concurrency=1,
+        concurrency=concurrency,
         timeline_compress=0.002,
         chat_timeout_sec=120.0,
     )
@@ -397,6 +403,20 @@ async def run_live_eval(
     all_passed = all(checks.values())
 
     live_payload = {
+        "evaluation_version": "2.0-fair-mock",
+        "seed": seed,
+        "concurrency": concurrency,
+        "fresh": fresh,
+        "model_id": backend.profile.model_id,
+        "checkpoint_hits": dp_out.metrics.checkpoint_hits + pg_out.metrics.checkpoint_hits,
+        "case_evidence": {
+            mode: {
+                "missed_urgent_ids": sorted(benchmark.ground_truth.urgent_signal_ids - {a.event_id for a in out.alerts}),
+                "false_alarm_ids": sorted(benchmark.ground_truth.non_urgent_signal_ids & {a.event_id for a in out.alerts}),
+                "alerts": [a.model_dump(mode="json") for a in out.alerts],
+                "chat_replies": out.chat_replies,
+            } for mode, out in (("direct_push", dp_out), ("pulsegate_full", pg_out))
+        },
         "model_profile": model_profile,
         "benchmark": {
             "name": benchmark.name,
@@ -434,7 +454,7 @@ async def run_live_eval(
         f"- Budget Used: `{budget_summary['calls_made']} / {max_calls}` calls, `{budget_summary['spent_cny']:.6f} / {max_cost_cny:.2f}` CNY",
         "- Checkpoint File: `eval_outputs/live_calls.jsonl` (sanitized, zero API keys)",
         "",
-        "## 1. Direct-Push vs PulseGate (Live API, `concurrency=1`)",
+        f"## 1. Direct-Push vs PulseGate (Live API, `concurrency={concurrency}`)",
         "",
         "| Mode | LLM Calls | Prompt Tokens | Completion Tokens | Total Tokens | Cost (CNY) | Chat P95 Wait (ms) | P0 Recall | False Alarm Rate |",
         "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
@@ -475,6 +495,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--max-calls", type=int, default=80, help="Hard call ceiling for --live mode")
     parser.add_argument("--max-cost-cny", type=float, default=2.0, help="Hard CNY cost ceiling for --live mode")
     parser.add_argument("--output-dir", default="eval_outputs", help="Output directory for reports and charts")
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--concurrency", type=int, choices=[1, 2], default=1)
+    parser.add_argument("--fresh", action="store_true", help="Disable response cache for actual timing measurements")
     args = parser.parse_args(argv)
 
     out_dir = Path(args.output_dir)
@@ -485,6 +508,7 @@ def main(argv: list[str] | None = None) -> int:
                 max_calls=args.max_calls,
                 max_cost_cny=args.max_cost_cny,
                 output_dir=out_dir,
+                seed=args.seed, concurrency=args.concurrency, fresh=args.fresh,
             )
         )
         print(

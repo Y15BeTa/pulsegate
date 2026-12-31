@@ -1,8 +1,7 @@
 """External hardware modality: Microphone audio stream with zero-token local VAD.
 
 Includes a deterministic PCM WAV generator for zero-hardware offline replay.
-Live microphone capture is intentionally left as an opt-in stub so tests and
-demos never trigger macOS microphone permission dialogs.
+Live browser microphone capture and local ASR are opt-in through the web console.
 """
 
 from __future__ import annotations
@@ -21,8 +20,10 @@ from pulsegate.schema import Modality, PriorityHint, RawSignal, UnifiedEvent
 
 URGENT_VOICE_KEYWORDS = (
     "紧急",
+    "緊急",
     "故障",
     "宕机",
+    "宕機",
     "火警",
     "上线",
     "emergency",

@@ -1,0 +1,4 @@
+include uv.lock Dockerfile .dockerignore .env.example SUBMISSION.md
+recursive-include docs *.md *.json *.png *.mp4
+recursive-include scripts *.md *.sh *.py
+recursive-exclude * __pycache__ *.py[cod]

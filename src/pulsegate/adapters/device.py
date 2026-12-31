@@ -1,7 +1,7 @@
 """Local device modality: System metric edge detection & Pillow screen pHash dedup.
 
-All synthetic screen frames are generated in-memory via Pillow; live macOS
-screen capture is intentionally disabled to avoid OS permission popups.
+Synthetic frames are generated in-memory via Pillow. Opt-in browser window
+sharing passes real frames through the same adapter without storing images.
 """
 
 from __future__ import annotations

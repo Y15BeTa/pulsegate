@@ -1,0 +1,1595 @@
+{
+  "evaluation_version": "2.0-fair-mock",
+  "verified_date": "2026-12-31",
+  "hardware": {
+    "platform": "Darwin",
+    "architecture": "arm64"
+  },
+  "local_model": "mlx-community/Qwen2.5-0.5B-Instruct-4bit",
+  "server": "mlx-lm 0.32.2",
+  "server_admission": "one prompt/decode request; application c=1 or c=2 as labelled",
+  "protocol": "Fixed small synthetic streams; baseline first; response cache disabled; server prompt cache size=1. Not a randomized broad quality study.",
+  "source_sha256": {
+    "src/pulsegate/__init__.py": "bdc13089b1933ef5f9be1ea56a1d224d030dae66815863fdf48cd3f52c3bc46f",
+    "src/pulsegate/adapters/__init__.py": "28bd466db85e5f068bbc9719b1f53974b76f4abac623048f4cc1f14dec29025c",
+    "src/pulsegate/adapters/audio.py": "0142d449be8ba5cbbdefa9b03c56a7510351fedbf5294df4ff664996f1272a86",
+    "src/pulsegate/adapters/base.py": "e755fb5ecf869b833250556237e5fcc1a9ef3b158e2ab3937c3c3c5d05591610",
+    "src/pulsegate/adapters/device.py": "2a53d45eab0b1f3a5ba2a5119bd97f743a9a83a197bf37f928c95dc55868cfee",
+    "src/pulsegate/adapters/office.py": "b3228550d62004b27f990f4b72937f85cbf87aa63bd6f72931446c4fa70732e4",
+    "src/pulsegate/audio_eval.py": "bf84de17436ef4a810a0e91d277076a7084bcaf07a9700908e8f681205d568e3",
+    "src/pulsegate/cli.py": "8c6d01d8fde10ae891db2c505e9656060aad5aa33efddff80884bf0264066db7",
+    "src/pulsegate/doctor.py": "c106ff883139ca417c2ff718afcdf78978a0869f1019812d8781de8ef131066c",
+    "src/pulsegate/eval.py": "063d8a46dd50b108f88f2fff2db074734032fa1d063ddc2072e970c5438ec202",
+    "src/pulsegate/funnel.py": "94c61998467bc66f077169af40adbadd70a7e0bf5b7e7260119cb3464d010598",
+    "src/pulsegate/live_audio.py": "ae5365097e5286fe006392db9d70e71e14e287cb2b76c8733b165dd2764c79fa",
+    "src/pulsegate/live_telemetry.py": "0bedc669266b14a4615d45146c837f6108212676deabbb9f84687f1ce25b699d",
+    "src/pulsegate/llm.py": "f1a15ecac30a5efbd0e6b067413be098157a71159d62d92091704c4003bfd40a",
+    "src/pulsegate/pipeline.py": "99a75e8aaff6a62887c4bb8c12e80999f8150e3259519f4aae2b69b335855557",
+    "src/pulsegate/replay.py": "81890cdb5515afb1bddcff8459b0d575edce4074a58600d6eac12aba7dc2efdd",
+    "src/pulsegate/rule_comparison.py": "c0e8d06ec9ae4c571f778c30e1d7b490fc4b9f992879f3a779e4cd970dc5abe1",
+    "src/pulsegate/rules.py": "ffab1fb434a1105f40efd5f43d414b6b3c35f8574bccd6ae7fdaf16696e253f9",
+    "src/pulsegate/scheduler.py": "6c8877a9a1dce1ecf09422802833b4a44facc2980d3b955f67534a935e2160c5",
+    "src/pulsegate/schema.py": "1e1db1cb02ce140b3d36aeb0705ccb6e5de039b0675084ae35a65d5081e2a1c9",
+    "src/pulsegate/web.py": "84b8faf7bca9c08ddf5e5b7e6a0c3d5e2f4efc37558b529c62e08092665f044b"
+  },
+  "offline": {
+    "evaluation_version": "2.0-fair-mock",
+    "methodology": "Same deterministic urgency policy for baseline and triage; mock quality is not semantic validation. Queue wait is not TTFT; priority affects queued tasks only.",
+    "benchmark": {
+      "name": "pulsegate_multimodal_v1",
+      "total_signals": 240,
+      "total_chats": 18,
+      "urgent_ground_truth": 8,
+      "scenarios": {
+        "daily_low_freq": 59,
+        "chat_storm": 95,
+        "repeated_sys_alerts": 78,
+        "urgent_preemption": 8
+      }
+    },
+    "runs": {
+      "c1": {
+        "direct_push": {
+          "mode": "direct_push",
+          "concurrency": 1,
+          "total_signals": 240,
+          "total_chats": 18,
+          "llm_calls": 258,
+          "total_tokens": 84517,
+          "prompt_tokens": 78021,
+          "completion_tokens": 6496,
+          "total_cost_cny": 0.0,
+          "chat_count": 18,
+          "chat_timeouts": 0,
+          "chat_wait_p50_ms": 2103.264,
+          "chat_wait_p95_ms": 3291.35,
+          "chat_wait_max_ms": 3291.35,
+          "chat_total_p95_ms": 3306.29,
+          "urgent_total": 8,
+          "urgent_recalled": 6,
+          "urgent_recall": 0.75,
+          "urgent_alert_p95_ms": 3296.193,
+          "false_alarms": 0,
+          "non_urgent_total": 232,
+          "false_alarm_rate": 0.0,
+          "alerts_emitted": 6,
+          "max_active_workers": 1,
+          "l1_stats": {},
+          "l2_stats": {},
+          "checkpoint_hits": 0,
+          "evaluation_version": "2.0-fair-mock"
+        },
+        "ablation_l1": {
+          "mode": "ablation_l1",
+          "concurrency": 1,
+          "total_signals": 240,
+          "total_chats": 18,
+          "llm_calls": 59,
+          "total_tokens": 10299,
+          "prompt_tokens": 8372,
+          "completion_tokens": 1927,
+          "total_cost_cny": 0.0,
+          "chat_count": 18,
+          "chat_timeouts": 0,
+          "chat_wait_p50_ms": 339.167,
+          "chat_wait_p95_ms": 357.282,
+          "chat_wait_max_ms": 357.282,
+          "chat_total_p95_ms": 372.627,
+          "urgent_total": 8,
+          "urgent_recalled": 8,
+          "urgent_recall": 1.0,
+          "urgent_alert_p95_ms": 364.568,
+          "false_alarms": 0,
+          "non_urgent_total": 232,
+          "false_alarm_rate": 0.0,
+          "alerts_emitted": 8,
+          "max_active_workers": 1,
+          "l1_stats": {
+            "received": 240,
+            "dropped_l1": 199,
+            "emitted": 41,
+            "drop_rate": 0.8292,
+            "by_modality": {
+              "audio": {
+                "adapter_name": "microphone_vad",
+                "modality": "audio",
+                "received": 34,
+                "dropped_l1": 33,
+                "emitted": 1
+              },
+              "device_metric": {
+                "adapter_name": "system_metrics",
+                "modality": "device_metric",
+                "received": 47,
+                "dropped_l1": 44,
+                "emitted": 3
+              },
+              "screen": {
+                "adapter_name": "screen_phash",
+                "modality": "screen",
+                "received": 36,
+                "dropped_l1": 33,
+                "emitted": 3
+              },
+              "chat": {
+                "adapter_name": "office_chat",
+                "modality": "chat",
+                "received": 101,
+                "dropped_l1": 79,
+                "emitted": 22
+              },
+              "email": {
+                "adapter_name": "office_email",
+                "modality": "email",
+                "received": 21,
+                "dropped_l1": 10,
+                "emitted": 11
+              },
+              "calendar": {
+                "adapter_name": "office_calendar",
+                "modality": "calendar",
+                "received": 1,
+                "dropped_l1": 0,
+                "emitted": 1
+              }
+            }
+          },
+          "l2_stats": {},
+          "checkpoint_hits": 0,
+          "evaluation_version": "2.0-fair-mock"
+        },
+        "ablation_l1_l2": {
+          "mode": "ablation_l1_l2",
+          "concurrency": 1,
+          "total_signals": 240,
+          "total_chats": 18,
+          "llm_calls": 27,
+          "total_tokens": 6916,
+          "prompt_tokens": 5704,
+          "completion_tokens": 1212,
+          "total_cost_cny": 0.0,
+          "chat_count": 18,
+          "chat_timeouts": 0,
+          "chat_wait_p50_ms": 7.768,
+          "chat_wait_p95_ms": 42.261,
+          "chat_wait_max_ms": 42.261,
+          "chat_total_p95_ms": 56.805,
+          "urgent_total": 8,
+          "urgent_recalled": 8,
+          "urgent_recall": 1.0,
+          "urgent_alert_p95_ms": 47.452,
+          "false_alarms": 0,
+          "non_urgent_total": 232,
+          "false_alarm_rate": 0.0,
+          "alerts_emitted": 8,
+          "max_active_workers": 1,
+          "l1_stats": {
+            "received": 240,
+            "dropped_l1": 199,
+            "emitted": 41,
+            "drop_rate": 0.8292,
+            "by_modality": {
+              "audio": {
+                "adapter_name": "microphone_vad",
+                "modality": "audio",
+                "received": 34,
+                "dropped_l1": 33,
+                "emitted": 1
+              },
+              "device_metric": {
+                "adapter_name": "system_metrics",
+                "modality": "device_metric",
+                "received": 47,
+                "dropped_l1": 44,
+                "emitted": 3
+              },
+              "screen": {
+                "adapter_name": "screen_phash",
+                "modality": "screen",
+                "received": 36,
+                "dropped_l1": 33,
+                "emitted": 3
+              },
+              "chat": {
+                "adapter_name": "office_chat",
+                "modality": "chat",
+                "received": 101,
+                "dropped_l1": 79,
+                "emitted": 22
+              },
+              "email": {
+                "adapter_name": "office_email",
+                "modality": "email",
+                "received": 21,
+                "dropped_l1": 10,
+                "emitted": 11
+              },
+              "calendar": {
+                "adapter_name": "office_calendar",
+                "modality": "calendar",
+                "received": 1,
+                "dropped_l1": 0,
+                "emitted": 1
+              }
+            }
+          },
+          "l2_stats": {
+            "received": 41,
+            "deduped_l2": 8,
+            "ignored": 5,
+            "logged_only": 1,
+            "routed_notify_now": 8,
+            "buffered_digest": 19,
+            "digests_flushed": 5
+          },
+          "checkpoint_hits": 0,
+          "evaluation_version": "2.0-fair-mock"
+        },
+        "pulsegate_full": {
+          "mode": "pulsegate_full",
+          "concurrency": 1,
+          "total_signals": 240,
+          "total_chats": 18,
+          "llm_calls": 27,
+          "total_tokens": 6874,
+          "prompt_tokens": 5662,
+          "completion_tokens": 1212,
+          "total_cost_cny": 0.0,
+          "chat_count": 18,
+          "chat_timeouts": 0,
+          "chat_wait_p50_ms": 3.605,
+          "chat_wait_p95_ms": 11.627,
+          "chat_wait_max_ms": 11.627,
+          "chat_total_p95_ms": 26.216,
+          "urgent_total": 8,
+          "urgent_recalled": 8,
+          "urgent_recall": 1.0,
+          "urgent_alert_p95_ms": 106.948,
+          "false_alarms": 0,
+          "non_urgent_total": 232,
+          "false_alarm_rate": 0.0,
+          "alerts_emitted": 8,
+          "max_active_workers": 1,
+          "l1_stats": {
+            "received": 240,
+            "dropped_l1": 199,
+            "emitted": 41,
+            "drop_rate": 0.8292,
+            "by_modality": {
+              "audio": {
+                "adapter_name": "microphone_vad",
+                "modality": "audio",
+                "received": 34,
+                "dropped_l1": 33,
+                "emitted": 1
+              },
+              "device_metric": {
+                "adapter_name": "system_metrics",
+                "modality": "device_metric",
+                "received": 47,
+                "dropped_l1": 44,
+                "emitted": 3
+              },
+              "screen": {
+                "adapter_name": "screen_phash",
+                "modality": "screen",
+                "received": 36,
+                "dropped_l1": 33,
+                "emitted": 3
+              },
+              "chat": {
+                "adapter_name": "office_chat",
+                "modality": "chat",
+                "received": 101,
+                "dropped_l1": 79,
+                "emitted": 22
+              },
+              "email": {
+                "adapter_name": "office_email",
+                "modality": "email",
+                "received": 21,
+                "dropped_l1": 10,
+                "emitted": 11
+              },
+              "calendar": {
+                "adapter_name": "office_calendar",
+                "modality": "calendar",
+                "received": 1,
+                "dropped_l1": 0,
+                "emitted": 1
+              }
+            }
+          },
+          "l2_stats": {
+            "received": 41,
+            "deduped_l2": 8,
+            "ignored": 5,
+            "logged_only": 1,
+            "routed_notify_now": 8,
+            "buffered_digest": 19,
+            "digests_flushed": 5
+          },
+          "checkpoint_hits": 0,
+          "evaluation_version": "2.0-fair-mock"
+        }
+      },
+      "c2": {
+        "direct_push": {
+          "mode": "direct_push",
+          "concurrency": 2,
+          "total_signals": 240,
+          "total_chats": 18,
+          "llm_calls": 258,
+          "total_tokens": 84517,
+          "prompt_tokens": 78021,
+          "completion_tokens": 6496,
+          "total_cost_cny": 0.0,
+          "chat_count": 18,
+          "chat_timeouts": 0,
+          "chat_wait_p50_ms": 911.963,
+          "chat_wait_p95_ms": 1433.759,
+          "chat_wait_max_ms": 1433.759,
+          "chat_total_p95_ms": 1448.503,
+          "urgent_total": 8,
+          "urgent_recalled": 6,
+          "urgent_recall": 0.75,
+          "urgent_alert_p95_ms": 1455.511,
+          "false_alarms": 0,
+          "non_urgent_total": 232,
+          "false_alarm_rate": 0.0,
+          "alerts_emitted": 6,
+          "max_active_workers": 2,
+          "l1_stats": {},
+          "l2_stats": {},
+          "checkpoint_hits": 0,
+          "evaluation_version": "2.0-fair-mock"
+        },
+        "ablation_l1": {
+          "mode": "ablation_l1",
+          "concurrency": 2,
+          "total_signals": 240,
+          "total_chats": 18,
+          "llm_calls": 59,
+          "total_tokens": 10658,
+          "prompt_tokens": 8731,
+          "completion_tokens": 1927,
+          "total_cost_cny": 0.0,
+          "chat_count": 18,
+          "chat_timeouts": 0,
+          "chat_wait_p50_ms": 59.04,
+          "chat_wait_p95_ms": 108.417,
+          "chat_wait_max_ms": 108.417,
+          "chat_total_p95_ms": 124.65,
+          "urgent_total": 8,
+          "urgent_recalled": 8,
+          "urgent_recall": 1.0,
+          "urgent_alert_p95_ms": 124.134,
+          "false_alarms": 0,
+          "non_urgent_total": 232,
+          "false_alarm_rate": 0.0,
+          "alerts_emitted": 8,
+          "max_active_workers": 2,
+          "l1_stats": {
+            "received": 240,
+            "dropped_l1": 199,
+            "emitted": 41,
+            "drop_rate": 0.8292,
+            "by_modality": {
+              "audio": {
+                "adapter_name": "microphone_vad",
+                "modality": "audio",
+                "received": 34,
+                "dropped_l1": 33,
+                "emitted": 1
+              },
+              "device_metric": {
+                "adapter_name": "system_metrics",
+                "modality": "device_metric",
+                "received": 47,
+                "dropped_l1": 44,
+                "emitted": 3
+              },
+              "screen": {
+                "adapter_name": "screen_phash",
+                "modality": "screen",
+                "received": 36,
+                "dropped_l1": 33,
+                "emitted": 3
+              },
+              "chat": {
+                "adapter_name": "office_chat",
+                "modality": "chat",
+                "received": 101,
+                "dropped_l1": 79,
+                "emitted": 22
+              },
+              "email": {
+                "adapter_name": "office_email",
+                "modality": "email",
+                "received": 21,
+                "dropped_l1": 10,
+                "emitted": 11
+              },
+              "calendar": {
+                "adapter_name": "office_calendar",
+                "modality": "calendar",
+                "received": 1,
+                "dropped_l1": 0,
+                "emitted": 1
+              }
+            }
+          },
+          "l2_stats": {},
+          "checkpoint_hits": 0,
+          "evaluation_version": "2.0-fair-mock"
+        },
+        "ablation_l1_l2": {
+          "mode": "ablation_l1_l2",
+          "concurrency": 2,
+          "total_signals": 240,
+          "total_chats": 18,
+          "llm_calls": 27,
+          "total_tokens": 7007,
+          "prompt_tokens": 5795,
+          "completion_tokens": 1212,
+          "total_cost_cny": 0.0,
+          "chat_count": 18,
+          "chat_timeouts": 0,
+          "chat_wait_p50_ms": 0.05,
+          "chat_wait_p95_ms": 1.338,
+          "chat_wait_max_ms": 1.338,
+          "chat_total_p95_ms": 15.929,
+          "urgent_total": 8,
+          "urgent_recalled": 8,
+          "urgent_recall": 1.0,
+          "urgent_alert_p95_ms": 14.423,
+          "false_alarms": 0,
+          "non_urgent_total": 232,
+          "false_alarm_rate": 0.0,
+          "alerts_emitted": 8,
+          "max_active_workers": 2,
+          "l1_stats": {
+            "received": 240,
+            "dropped_l1": 199,
+            "emitted": 41,
+            "drop_rate": 0.8292,
+            "by_modality": {
+              "audio": {
+                "adapter_name": "microphone_vad",
+                "modality": "audio",
+                "received": 34,
+                "dropped_l1": 33,
+                "emitted": 1
+              },
+              "device_metric": {
+                "adapter_name": "system_metrics",
+                "modality": "device_metric",
+                "received": 47,
+                "dropped_l1": 44,
+                "emitted": 3
+              },
+              "screen": {
+                "adapter_name": "screen_phash",
+                "modality": "screen",
+                "received": 36,
+                "dropped_l1": 33,
+                "emitted": 3
+              },
+              "chat": {
+                "adapter_name": "office_chat",
+                "modality": "chat",
+                "received": 101,
+                "dropped_l1": 79,
+                "emitted": 22
+              },
+              "email": {
+                "adapter_name": "office_email",
+                "modality": "email",
+                "received": 21,
+                "dropped_l1": 10,
+                "emitted": 11
+              },
+              "calendar": {
+                "adapter_name": "office_calendar",
+                "modality": "calendar",
+                "received": 1,
+                "dropped_l1": 0,
+                "emitted": 1
+              }
+            }
+          },
+          "l2_stats": {
+            "received": 41,
+            "deduped_l2": 8,
+            "ignored": 5,
+            "logged_only": 1,
+            "routed_notify_now": 8,
+            "buffered_digest": 19,
+            "digests_flushed": 5
+          },
+          "checkpoint_hits": 0,
+          "evaluation_version": "2.0-fair-mock"
+        },
+        "pulsegate_full": {
+          "mode": "pulsegate_full",
+          "concurrency": 2,
+          "total_signals": 240,
+          "total_chats": 18,
+          "llm_calls": 27,
+          "total_tokens": 7008,
+          "prompt_tokens": 5796,
+          "completion_tokens": 1212,
+          "total_cost_cny": 0.0,
+          "chat_count": 18,
+          "chat_timeouts": 0,
+          "chat_wait_p50_ms": 0.05,
+          "chat_wait_p95_ms": 1.415,
+          "chat_wait_max_ms": 1.415,
+          "chat_total_p95_ms": 16.073,
+          "urgent_total": 8,
+          "urgent_recalled": 8,
+          "urgent_recall": 1.0,
+          "urgent_alert_p95_ms": 13.637,
+          "false_alarms": 0,
+          "non_urgent_total": 232,
+          "false_alarm_rate": 0.0,
+          "alerts_emitted": 8,
+          "max_active_workers": 2,
+          "l1_stats": {
+            "received": 240,
+            "dropped_l1": 199,
+            "emitted": 41,
+            "drop_rate": 0.8292,
+            "by_modality": {
+              "audio": {
+                "adapter_name": "microphone_vad",
+                "modality": "audio",
+                "received": 34,
+                "dropped_l1": 33,
+                "emitted": 1
+              },
+              "device_metric": {
+                "adapter_name": "system_metrics",
+                "modality": "device_metric",
+                "received": 47,
+                "dropped_l1": 44,
+                "emitted": 3
+              },
+              "screen": {
+                "adapter_name": "screen_phash",
+                "modality": "screen",
+                "received": 36,
+                "dropped_l1": 33,
+                "emitted": 3
+              },
+              "chat": {
+                "adapter_name": "office_chat",
+                "modality": "chat",
+                "received": 101,
+                "dropped_l1": 79,
+                "emitted": 22
+              },
+              "email": {
+                "adapter_name": "office_email",
+                "modality": "email",
+                "received": 21,
+                "dropped_l1": 10,
+                "emitted": 11
+              },
+              "calendar": {
+                "adapter_name": "office_calendar",
+                "modality": "calendar",
+                "received": 1,
+                "dropped_l1": 0,
+                "emitted": 1
+              }
+            }
+          },
+          "l2_stats": {
+            "received": 41,
+            "deduped_l2": 8,
+            "ignored": 5,
+            "logged_only": 1,
+            "routed_notify_now": 8,
+            "buffered_digest": 19,
+            "digests_flushed": 5
+          },
+          "checkpoint_hits": 0,
+          "evaluation_version": "2.0-fair-mock"
+        }
+      }
+    },
+    "rule_comparison": {
+      "instruction": "下午屏蔽闲聊群，但提到上线或故障立刻提醒；把内存告警阈值调到 90%",
+      "update_result": {
+        "matched": true,
+        "old_version": 1,
+        "new_version": 2,
+        "summary": "规则热更新生效（v1 → v2）：notify_now(keywords=['上线', '故障']); ignore(source=casual_group 12:00-18:00); threshold(mem_pct.warn=90%)",
+        "applied_changes": [
+          "notify_now(keywords=['上线', '故障'])",
+          "ignore(source=casual_group 12:00-18:00)",
+          "threshold(mem_pct.warn=90%)"
+        ]
+      },
+      "before_version": 1,
+      "after_version": 2,
+      "before_metrics": {
+        "mode": "pulsegate_full",
+        "concurrency": 1,
+        "total_signals": 240,
+        "total_chats": 18,
+        "llm_calls": 27,
+        "total_tokens": 7099,
+        "prompt_tokens": 5887,
+        "completion_tokens": 1212,
+        "total_cost_cny": 0.0,
+        "chat_count": 18,
+        "chat_timeouts": 0,
+        "chat_wait_p50_ms": 0.05,
+        "chat_wait_p95_ms": 0.19,
+        "chat_wait_max_ms": 0.19,
+        "chat_total_p95_ms": 5.429,
+        "urgent_total": 8,
+        "urgent_recalled": 8,
+        "urgent_recall": 1.0,
+        "urgent_alert_p95_ms": 5.536,
+        "false_alarms": 0,
+        "non_urgent_total": 232,
+        "false_alarm_rate": 0.0,
+        "alerts_emitted": 8,
+        "max_active_workers": 1,
+        "l1_stats": {
+          "received": 240,
+          "dropped_l1": 199,
+          "emitted": 41,
+          "drop_rate": 0.8292,
+          "by_modality": {
+            "audio": {
+              "adapter_name": "microphone_vad",
+              "modality": "audio",
+              "received": 34,
+              "dropped_l1": 33,
+              "emitted": 1
+            },
+            "device_metric": {
+              "adapter_name": "system_metrics",
+              "modality": "device_metric",
+              "received": 47,
+              "dropped_l1": 44,
+              "emitted": 3
+            },
+            "screen": {
+              "adapter_name": "screen_phash",
+              "modality": "screen",
+              "received": 36,
+              "dropped_l1": 33,
+              "emitted": 3
+            },
+            "chat": {
+              "adapter_name": "office_chat",
+              "modality": "chat",
+              "received": 101,
+              "dropped_l1": 79,
+              "emitted": 22
+            },
+            "email": {
+              "adapter_name": "office_email",
+              "modality": "email",
+              "received": 21,
+              "dropped_l1": 10,
+              "emitted": 11
+            },
+            "calendar": {
+              "adapter_name": "office_calendar",
+              "modality": "calendar",
+              "received": 1,
+              "dropped_l1": 0,
+              "emitted": 1
+            }
+          }
+        },
+        "l2_stats": {
+          "received": 41,
+          "deduped_l2": 8,
+          "ignored": 5,
+          "logged_only": 1,
+          "routed_notify_now": 8,
+          "buffered_digest": 19,
+          "digests_flushed": 5
+        },
+        "checkpoint_hits": 0,
+        "evaluation_version": "2.0-fair-mock"
+      },
+      "after_metrics": {
+        "mode": "pulsegate_full",
+        "concurrency": 1,
+        "total_signals": 240,
+        "total_chats": 18,
+        "llm_calls": 27,
+        "total_tokens": 6984,
+        "prompt_tokens": 5772,
+        "completion_tokens": 1212,
+        "total_cost_cny": 0.0,
+        "chat_count": 18,
+        "chat_timeouts": 0,
+        "chat_wait_p50_ms": 0.024,
+        "chat_wait_p95_ms": 0.285,
+        "chat_wait_max_ms": 0.285,
+        "chat_total_p95_ms": 3.901,
+        "urgent_total": 8,
+        "urgent_recalled": 8,
+        "urgent_recall": 1.0,
+        "urgent_alert_p95_ms": 4.93,
+        "false_alarms": 0,
+        "non_urgent_total": 232,
+        "false_alarm_rate": 0.0,
+        "alerts_emitted": 8,
+        "max_active_workers": 1,
+        "l1_stats": {
+          "received": 240,
+          "dropped_l1": 200,
+          "emitted": 40,
+          "drop_rate": 0.8333,
+          "by_modality": {
+            "audio": {
+              "adapter_name": "microphone_vad",
+              "modality": "audio",
+              "received": 34,
+              "dropped_l1": 33,
+              "emitted": 1
+            },
+            "device_metric": {
+              "adapter_name": "system_metrics",
+              "modality": "device_metric",
+              "received": 47,
+              "dropped_l1": 45,
+              "emitted": 2
+            },
+            "screen": {
+              "adapter_name": "screen_phash",
+              "modality": "screen",
+              "received": 36,
+              "dropped_l1": 33,
+              "emitted": 3
+            },
+            "chat": {
+              "adapter_name": "office_chat",
+              "modality": "chat",
+              "received": 101,
+              "dropped_l1": 79,
+              "emitted": 22
+            },
+            "email": {
+              "adapter_name": "office_email",
+              "modality": "email",
+              "received": 21,
+              "dropped_l1": 10,
+              "emitted": 11
+            },
+            "calendar": {
+              "adapter_name": "office_calendar",
+              "modality": "calendar",
+              "received": 1,
+              "dropped_l1": 0,
+              "emitted": 1
+            }
+          }
+        },
+        "l2_stats": {
+          "received": 40,
+          "deduped_l2": 8,
+          "ignored": 16,
+          "logged_only": 1,
+          "routed_notify_now": 8,
+          "buffered_digest": 7,
+          "digests_flushed": 2
+        },
+        "checkpoint_hits": 0,
+        "evaluation_version": "2.0-fair-mock"
+      },
+      "deltas": {
+        "l1_dropped_delta": 1,
+        "l2_ignored_delta": 11,
+        "l2_buffered_digest_delta": -12,
+        "l2_digests_flushed_delta": -3,
+        "llm_calls_delta": 0,
+        "total_tokens_delta": -115,
+        "urgent_recall_before": 1.0,
+        "urgent_recall_after": 1.0
+      },
+      "llm_compiler_meta": {},
+      "rollback_verified": true
+    },
+    "checks": {
+      "all_passed": true,
+      "items": {
+        "c1_token_reduction_ge_80pct": true,
+        "c1_chat_zero_timeouts": true,
+        "c1_chat_wait_p95_reduction_ge_70pct": true,
+        "c1_urgent_recall_ge_95pct": true,
+        "c1_false_alarm_no_worse_than_baseline": true,
+        "c2_token_reduction_ge_80pct": true,
+        "c2_chat_zero_timeouts": true,
+        "c2_chat_wait_p95_reduction_ge_70pct": true,
+        "c2_urgent_recall_ge_95pct": true,
+        "c2_false_alarm_no_worse_than_baseline": true,
+        "rule_update_verified_with_rollback": true
+      },
+      "summary_deltas": {
+        "c1": {
+          "token_reduction_pct": 91.87,
+          "chat_wait_p95_reduction_pct": 99.65,
+          "pulsegate_urgent_recall": 1.0,
+          "pulsegate_false_alarm_rate": 0.0,
+          "direct_push_false_alarm_rate": 0.0
+        },
+        "c2": {
+          "token_reduction_pct": 91.71,
+          "chat_wait_p95_reduction_pct": 99.9,
+          "pulsegate_urgent_recall": 1.0,
+          "pulsegate_false_alarm_rate": 0.0,
+          "direct_push_false_alarm_rate": 0.0
+        }
+      }
+    }
+  },
+  "local_runs": [
+    {
+      "seed": 42,
+      "concurrency": 1,
+      "fresh": true,
+      "checkpoint_hits": 0,
+      "benchmark": {
+        "name": "pulsegate_live_compact_v1",
+        "total_signals": 34,
+        "total_chats": 4,
+        "urgent_ground_truth": 3
+      },
+      "direct_push": {
+        "mode": "direct_push",
+        "concurrency": 1,
+        "total_signals": 34,
+        "total_chats": 4,
+        "llm_calls": 38,
+        "total_tokens": 12260,
+        "prompt_tokens": 11385,
+        "completion_tokens": 875,
+        "total_cost_cny": 0.0,
+        "chat_count": 4,
+        "chat_timeouts": 0,
+        "chat_wait_p50_ms": 2604.284,
+        "chat_wait_p95_ms": 4456.378,
+        "chat_wait_max_ms": 4456.378,
+        "chat_total_p95_ms": 4708.557,
+        "urgent_total": 3,
+        "urgent_recalled": 3,
+        "urgent_recall": 1.0,
+        "urgent_alert_p95_ms": 4460.422,
+        "false_alarms": 31,
+        "non_urgent_total": 31,
+        "false_alarm_rate": 1.0,
+        "alerts_emitted": 34,
+        "max_active_workers": 1,
+        "l1_stats": {},
+        "l2_stats": {},
+        "checkpoint_hits": 0,
+        "evaluation_version": "2.0-fair-mock"
+      },
+      "pulsegate_full": {
+        "mode": "pulsegate_full",
+        "concurrency": 1,
+        "total_signals": 34,
+        "total_chats": 4,
+        "llm_calls": 8,
+        "total_tokens": 1039,
+        "prompt_tokens": 834,
+        "completion_tokens": 205,
+        "total_cost_cny": 0.0,
+        "chat_count": 4,
+        "chat_timeouts": 0,
+        "chat_wait_p50_ms": 79.706,
+        "chat_wait_p95_ms": 206.98,
+        "chat_wait_max_ms": 206.98,
+        "chat_total_p95_ms": 253.019,
+        "urgent_total": 3,
+        "urgent_recalled": 3,
+        "urgent_recall": 1.0,
+        "urgent_alert_p95_ms": 766.626,
+        "false_alarms": 0,
+        "non_urgent_total": 31,
+        "false_alarm_rate": 0.0,
+        "alerts_emitted": 3,
+        "max_active_workers": 1,
+        "l1_stats": {
+          "received": 34,
+          "dropped_l1": 25,
+          "emitted": 9,
+          "drop_rate": 0.7353,
+          "by_modality": {
+            "audio": {
+              "adapter_name": "microphone_vad",
+              "modality": "audio",
+              "received": 7,
+              "dropped_l1": 6,
+              "emitted": 1
+            },
+            "device_metric": {
+              "adapter_name": "system_metrics",
+              "modality": "device_metric",
+              "received": 8,
+              "dropped_l1": 6,
+              "emitted": 2
+            },
+            "screen": {
+              "adapter_name": "screen_phash",
+              "modality": "screen",
+              "received": 6,
+              "dropped_l1": 5,
+              "emitted": 1
+            },
+            "chat": {
+              "adapter_name": "office_chat",
+              "modality": "chat",
+              "received": 13,
+              "dropped_l1": 8,
+              "emitted": 5
+            },
+            "email": {
+              "adapter_name": "office_email",
+              "modality": "email",
+              "received": 0,
+              "dropped_l1": 0,
+              "emitted": 0
+            },
+            "calendar": {
+              "adapter_name": "office_calendar",
+              "modality": "calendar",
+              "received": 0,
+              "dropped_l1": 0,
+              "emitted": 0
+            }
+          }
+        },
+        "l2_stats": {
+          "received": 9,
+          "deduped_l2": 0,
+          "ignored": 0,
+          "logged_only": 0,
+          "routed_notify_now": 3,
+          "buffered_digest": 6,
+          "digests_flushed": 3
+        },
+        "checkpoint_hits": 0,
+        "evaluation_version": "2.0-fair-mock"
+      },
+      "comparison": {
+        "token_reduction_pct": 91.53,
+        "chat_wait_p95_reduction_pct": 95.36
+      },
+      "checks": {
+        "token_reduction_ge_80pct": true,
+        "within_max_calls": true,
+        "within_max_cost_cny": true,
+        "pulsegate_urgent_recall_ge_95pct": true,
+        "rule_hot_update_matched": true
+      },
+      "all_passed": true,
+      "rule_compiler_used_llm_json": false,
+      "failure_ids": {
+        "direct_push": {
+          "missed_urgent_ids": [],
+          "false_alarm_ids": [
+            "live-001",
+            "live-002",
+            "live-003",
+            "live-004",
+            "live-005",
+            "live-006",
+            "live-007",
+            "live-008",
+            "live-009",
+            "live-010",
+            "live-011",
+            "live-012",
+            "live-013",
+            "live-014",
+            "live-015",
+            "live-016",
+            "live-017",
+            "live-018",
+            "live-019",
+            "live-020",
+            "live-021",
+            "live-022",
+            "live-023",
+            "live-024",
+            "live-025",
+            "live-026",
+            "live-027",
+            "live-028",
+            "live-029",
+            "live-030",
+            "live-031"
+          ]
+        },
+        "pulsegate_full": {
+          "missed_urgent_ids": [],
+          "false_alarm_ids": []
+        }
+      }
+    },
+    {
+      "seed": 43,
+      "concurrency": 1,
+      "fresh": true,
+      "checkpoint_hits": 0,
+      "benchmark": {
+        "name": "pulsegate_live_compact_v1",
+        "total_signals": 34,
+        "total_chats": 4,
+        "urgent_ground_truth": 3
+      },
+      "direct_push": {
+        "mode": "direct_push",
+        "concurrency": 1,
+        "total_signals": 34,
+        "total_chats": 4,
+        "llm_calls": 38,
+        "total_tokens": 12260,
+        "prompt_tokens": 11385,
+        "completion_tokens": 875,
+        "total_cost_cny": 0.0,
+        "chat_count": 4,
+        "chat_timeouts": 0,
+        "chat_wait_p50_ms": 2519.411,
+        "chat_wait_p95_ms": 4382.196,
+        "chat_wait_max_ms": 4382.196,
+        "chat_total_p95_ms": 4634.377,
+        "urgent_total": 3,
+        "urgent_recalled": 3,
+        "urgent_recall": 1.0,
+        "urgent_alert_p95_ms": 4386.731,
+        "false_alarms": 31,
+        "non_urgent_total": 31,
+        "false_alarm_rate": 1.0,
+        "alerts_emitted": 34,
+        "max_active_workers": 1,
+        "l1_stats": {},
+        "l2_stats": {},
+        "checkpoint_hits": 0,
+        "evaluation_version": "2.0-fair-mock"
+      },
+      "pulsegate_full": {
+        "mode": "pulsegate_full",
+        "concurrency": 1,
+        "total_signals": 34,
+        "total_chats": 4,
+        "llm_calls": 8,
+        "total_tokens": 1039,
+        "prompt_tokens": 834,
+        "completion_tokens": 205,
+        "total_cost_cny": 0.0,
+        "chat_count": 4,
+        "chat_timeouts": 0,
+        "chat_wait_p50_ms": 73.102,
+        "chat_wait_p95_ms": 185.892,
+        "chat_wait_max_ms": 185.892,
+        "chat_total_p95_ms": 230.879,
+        "urgent_total": 3,
+        "urgent_recalled": 3,
+        "urgent_recall": 1.0,
+        "urgent_alert_p95_ms": 744.871,
+        "false_alarms": 0,
+        "non_urgent_total": 31,
+        "false_alarm_rate": 0.0,
+        "alerts_emitted": 3,
+        "max_active_workers": 1,
+        "l1_stats": {
+          "received": 34,
+          "dropped_l1": 25,
+          "emitted": 9,
+          "drop_rate": 0.7353,
+          "by_modality": {
+            "audio": {
+              "adapter_name": "microphone_vad",
+              "modality": "audio",
+              "received": 7,
+              "dropped_l1": 6,
+              "emitted": 1
+            },
+            "device_metric": {
+              "adapter_name": "system_metrics",
+              "modality": "device_metric",
+              "received": 8,
+              "dropped_l1": 6,
+              "emitted": 2
+            },
+            "screen": {
+              "adapter_name": "screen_phash",
+              "modality": "screen",
+              "received": 6,
+              "dropped_l1": 5,
+              "emitted": 1
+            },
+            "chat": {
+              "adapter_name": "office_chat",
+              "modality": "chat",
+              "received": 13,
+              "dropped_l1": 8,
+              "emitted": 5
+            },
+            "email": {
+              "adapter_name": "office_email",
+              "modality": "email",
+              "received": 0,
+              "dropped_l1": 0,
+              "emitted": 0
+            },
+            "calendar": {
+              "adapter_name": "office_calendar",
+              "modality": "calendar",
+              "received": 0,
+              "dropped_l1": 0,
+              "emitted": 0
+            }
+          }
+        },
+        "l2_stats": {
+          "received": 9,
+          "deduped_l2": 0,
+          "ignored": 0,
+          "logged_only": 0,
+          "routed_notify_now": 3,
+          "buffered_digest": 6,
+          "digests_flushed": 3
+        },
+        "checkpoint_hits": 0,
+        "evaluation_version": "2.0-fair-mock"
+      },
+      "comparison": {
+        "token_reduction_pct": 91.53,
+        "chat_wait_p95_reduction_pct": 95.76
+      },
+      "checks": {
+        "token_reduction_ge_80pct": true,
+        "within_max_calls": true,
+        "within_max_cost_cny": true,
+        "pulsegate_urgent_recall_ge_95pct": true,
+        "rule_hot_update_matched": true
+      },
+      "all_passed": true,
+      "rule_compiler_used_llm_json": false,
+      "failure_ids": {
+        "direct_push": {
+          "missed_urgent_ids": [],
+          "false_alarm_ids": [
+            "live-001",
+            "live-002",
+            "live-003",
+            "live-004",
+            "live-005",
+            "live-006",
+            "live-007",
+            "live-008",
+            "live-009",
+            "live-010",
+            "live-011",
+            "live-012",
+            "live-013",
+            "live-014",
+            "live-015",
+            "live-016",
+            "live-017",
+            "live-018",
+            "live-019",
+            "live-020",
+            "live-021",
+            "live-022",
+            "live-023",
+            "live-024",
+            "live-025",
+            "live-026",
+            "live-027",
+            "live-028",
+            "live-029",
+            "live-030",
+            "live-031"
+          ]
+        },
+        "pulsegate_full": {
+          "missed_urgent_ids": [],
+          "false_alarm_ids": []
+        }
+      }
+    },
+    {
+      "seed": 44,
+      "concurrency": 1,
+      "fresh": true,
+      "checkpoint_hits": 0,
+      "benchmark": {
+        "name": "pulsegate_live_compact_v1",
+        "total_signals": 34,
+        "total_chats": 4,
+        "urgent_ground_truth": 3
+      },
+      "direct_push": {
+        "mode": "direct_push",
+        "concurrency": 1,
+        "total_signals": 34,
+        "total_chats": 4,
+        "llm_calls": 38,
+        "total_tokens": 12260,
+        "prompt_tokens": 11385,
+        "completion_tokens": 875,
+        "total_cost_cny": 0.0,
+        "chat_count": 4,
+        "chat_timeouts": 0,
+        "chat_wait_p50_ms": 2532.545,
+        "chat_wait_p95_ms": 4394.489,
+        "chat_wait_max_ms": 4394.489,
+        "chat_total_p95_ms": 4647.56,
+        "urgent_total": 3,
+        "urgent_recalled": 3,
+        "urgent_recall": 1.0,
+        "urgent_alert_p95_ms": 4399.018,
+        "false_alarms": 31,
+        "non_urgent_total": 31,
+        "false_alarm_rate": 1.0,
+        "alerts_emitted": 34,
+        "max_active_workers": 1,
+        "l1_stats": {},
+        "l2_stats": {},
+        "checkpoint_hits": 0,
+        "evaluation_version": "2.0-fair-mock"
+      },
+      "pulsegate_full": {
+        "mode": "pulsegate_full",
+        "concurrency": 1,
+        "total_signals": 34,
+        "total_chats": 4,
+        "llm_calls": 8,
+        "total_tokens": 1039,
+        "prompt_tokens": 834,
+        "completion_tokens": 205,
+        "total_cost_cny": 0.0,
+        "chat_count": 4,
+        "chat_timeouts": 0,
+        "chat_wait_p50_ms": 74.148,
+        "chat_wait_p95_ms": 186.294,
+        "chat_wait_max_ms": 186.294,
+        "chat_total_p95_ms": 233.162,
+        "urgent_total": 3,
+        "urgent_recalled": 3,
+        "urgent_recall": 1.0,
+        "urgent_alert_p95_ms": 745.865,
+        "false_alarms": 0,
+        "non_urgent_total": 31,
+        "false_alarm_rate": 0.0,
+        "alerts_emitted": 3,
+        "max_active_workers": 1,
+        "l1_stats": {
+          "received": 34,
+          "dropped_l1": 25,
+          "emitted": 9,
+          "drop_rate": 0.7353,
+          "by_modality": {
+            "audio": {
+              "adapter_name": "microphone_vad",
+              "modality": "audio",
+              "received": 7,
+              "dropped_l1": 6,
+              "emitted": 1
+            },
+            "device_metric": {
+              "adapter_name": "system_metrics",
+              "modality": "device_metric",
+              "received": 8,
+              "dropped_l1": 6,
+              "emitted": 2
+            },
+            "screen": {
+              "adapter_name": "screen_phash",
+              "modality": "screen",
+              "received": 6,
+              "dropped_l1": 5,
+              "emitted": 1
+            },
+            "chat": {
+              "adapter_name": "office_chat",
+              "modality": "chat",
+              "received": 13,
+              "dropped_l1": 8,
+              "emitted": 5
+            },
+            "email": {
+              "adapter_name": "office_email",
+              "modality": "email",
+              "received": 0,
+              "dropped_l1": 0,
+              "emitted": 0
+            },
+            "calendar": {
+              "adapter_name": "office_calendar",
+              "modality": "calendar",
+              "received": 0,
+              "dropped_l1": 0,
+              "emitted": 0
+            }
+          }
+        },
+        "l2_stats": {
+          "received": 9,
+          "deduped_l2": 0,
+          "ignored": 0,
+          "logged_only": 0,
+          "routed_notify_now": 3,
+          "buffered_digest": 6,
+          "digests_flushed": 3
+        },
+        "checkpoint_hits": 0,
+        "evaluation_version": "2.0-fair-mock"
+      },
+      "comparison": {
+        "token_reduction_pct": 91.53,
+        "chat_wait_p95_reduction_pct": 95.76
+      },
+      "checks": {
+        "token_reduction_ge_80pct": true,
+        "within_max_calls": true,
+        "within_max_cost_cny": true,
+        "pulsegate_urgent_recall_ge_95pct": true,
+        "rule_hot_update_matched": true
+      },
+      "all_passed": true,
+      "rule_compiler_used_llm_json": false,
+      "failure_ids": {
+        "direct_push": {
+          "missed_urgent_ids": [],
+          "false_alarm_ids": [
+            "live-001",
+            "live-002",
+            "live-003",
+            "live-004",
+            "live-005",
+            "live-006",
+            "live-007",
+            "live-008",
+            "live-009",
+            "live-010",
+            "live-011",
+            "live-012",
+            "live-013",
+            "live-014",
+            "live-015",
+            "live-016",
+            "live-017",
+            "live-018",
+            "live-019",
+            "live-020",
+            "live-021",
+            "live-022",
+            "live-023",
+            "live-024",
+            "live-025",
+            "live-026",
+            "live-027",
+            "live-028",
+            "live-029",
+            "live-030",
+            "live-031"
+          ]
+        },
+        "pulsegate_full": {
+          "missed_urgent_ids": [],
+          "false_alarm_ids": []
+        }
+      }
+    },
+    {
+      "seed": 42,
+      "concurrency": 2,
+      "fresh": true,
+      "checkpoint_hits": 0,
+      "benchmark": {
+        "name": "pulsegate_live_compact_v1",
+        "total_signals": 34,
+        "total_chats": 4,
+        "urgent_ground_truth": 3
+      },
+      "direct_push": {
+        "mode": "direct_push",
+        "concurrency": 2,
+        "total_signals": 34,
+        "total_chats": 4,
+        "llm_calls": 38,
+        "total_tokens": 12260,
+        "prompt_tokens": 11385,
+        "completion_tokens": 875,
+        "total_cost_cny": 0.0,
+        "chat_count": 4,
+        "chat_timeouts": 0,
+        "chat_wait_p50_ms": 2234.528,
+        "chat_wait_p95_ms": 3981.579,
+        "chat_wait_max_ms": 3981.579,
+        "chat_total_p95_ms": 4327.193,
+        "urgent_total": 3,
+        "urgent_recalled": 3,
+        "urgent_recall": 1.0,
+        "urgent_alert_p95_ms": 4086.296,
+        "false_alarms": 31,
+        "non_urgent_total": 31,
+        "false_alarm_rate": 1.0,
+        "alerts_emitted": 34,
+        "max_active_workers": 2,
+        "l1_stats": {},
+        "l2_stats": {},
+        "checkpoint_hits": 0,
+        "evaluation_version": "2.0-fair-mock"
+      },
+      "pulsegate_full": {
+        "mode": "pulsegate_full",
+        "concurrency": 2,
+        "total_signals": 34,
+        "total_chats": 4,
+        "llm_calls": 8,
+        "total_tokens": 1039,
+        "prompt_tokens": 834,
+        "completion_tokens": 205,
+        "total_cost_cny": 0.0,
+        "chat_count": 4,
+        "chat_timeouts": 0,
+        "chat_wait_p50_ms": 68.983,
+        "chat_wait_p95_ms": 279.848,
+        "chat_wait_max_ms": 279.848,
+        "chat_total_p95_ms": 348.422,
+        "urgent_total": 3,
+        "urgent_recalled": 3,
+        "urgent_recall": 1.0,
+        "urgent_alert_p95_ms": 703.428,
+        "false_alarms": 0,
+        "non_urgent_total": 31,
+        "false_alarm_rate": 0.0,
+        "alerts_emitted": 3,
+        "max_active_workers": 2,
+        "l1_stats": {
+          "received": 34,
+          "dropped_l1": 25,
+          "emitted": 9,
+          "drop_rate": 0.7353,
+          "by_modality": {
+            "audio": {
+              "adapter_name": "microphone_vad",
+              "modality": "audio",
+              "received": 7,
+              "dropped_l1": 6,
+              "emitted": 1
+            },
+            "device_metric": {
+              "adapter_name": "system_metrics",
+              "modality": "device_metric",
+              "received": 8,
+              "dropped_l1": 6,
+              "emitted": 2
+            },
+            "screen": {
+              "adapter_name": "screen_phash",
+              "modality": "screen",
+              "received": 6,
+              "dropped_l1": 5,
+              "emitted": 1
+            },
+            "chat": {
+              "adapter_name": "office_chat",
+              "modality": "chat",
+              "received": 13,
+              "dropped_l1": 8,
+              "emitted": 5
+            },
+            "email": {
+              "adapter_name": "office_email",
+              "modality": "email",
+              "received": 0,
+              "dropped_l1": 0,
+              "emitted": 0
+            },
+            "calendar": {
+              "adapter_name": "office_calendar",
+              "modality": "calendar",
+              "received": 0,
+              "dropped_l1": 0,
+              "emitted": 0
+            }
+          }
+        },
+        "l2_stats": {
+          "received": 9,
+          "deduped_l2": 0,
+          "ignored": 0,
+          "logged_only": 0,
+          "routed_notify_now": 3,
+          "buffered_digest": 6,
+          "digests_flushed": 3
+        },
+        "checkpoint_hits": 0,
+        "evaluation_version": "2.0-fair-mock"
+      },
+      "comparison": {
+        "token_reduction_pct": 91.53,
+        "chat_wait_p95_reduction_pct": 92.97
+      },
+      "checks": {
+        "token_reduction_ge_80pct": true,
+        "within_max_calls": true,
+        "within_max_cost_cny": true,
+        "pulsegate_urgent_recall_ge_95pct": true,
+        "rule_hot_update_matched": true
+      },
+      "all_passed": true,
+      "rule_compiler_used_llm_json": false,
+      "failure_ids": {
+        "direct_push": {
+          "missed_urgent_ids": [],
+          "false_alarm_ids": [
+            "live-001",
+            "live-002",
+            "live-003",
+            "live-004",
+            "live-005",
+            "live-006",
+            "live-007",
+            "live-008",
+            "live-009",
+            "live-010",
+            "live-011",
+            "live-012",
+            "live-013",
+            "live-014",
+            "live-015",
+            "live-016",
+            "live-017",
+            "live-018",
+            "live-019",
+            "live-020",
+            "live-021",
+            "live-022",
+            "live-023",
+            "live-024",
+            "live-025",
+            "live-026",
+            "live-027",
+            "live-028",
+            "live-029",
+            "live-030",
+            "live-031"
+          ]
+        },
+        "pulsegate_full": {
+          "missed_urgent_ids": [],
+          "false_alarm_ids": []
+        }
+      }
+    }
+  ]
+}

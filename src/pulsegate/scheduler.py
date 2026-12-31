@@ -1,8 +1,7 @@
-"""L3 Preemptive Low-Concurrency Scheduler (concurrency = 1..2).
+"""Bounded priority admission for low-concurrency LLMs.
 
-Enforces strict priority lane preemption so Lane 0 (interactive user Chat)
-always jumps ahead of Lane 1 (P0 urgent proactive triage) and Lane 2 (low-priority
-periodic digests), preventing chat blocking under high-frequency signal storms.
+Chat overtakes queued background work. An in-flight model request is NOT interrupted;
+its residual execution time still contributes to chat wait.
 """
 
 from __future__ import annotations
@@ -11,6 +10,7 @@ import asyncio
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
+from collections import deque
 from enum import IntEnum
 from typing import Any
 
@@ -21,6 +21,10 @@ class Lane(IntEnum):
     USER_CHAT = 0
     URGENT_ALERT = 1
     PERIODIC_DIGEST = 2
+
+
+class SchedulerBusyError(RuntimeError):
+    """The bounded admission queue is full; callers should retry later."""
 
 
 @dataclass
@@ -50,7 +54,7 @@ class _QueuedItem:
 class PreemptiveScheduler:
     """Low-concurrency async worker pool supporting preemptive priority lanes or FIFO mode.
 
-    - preemptive=True (PulseGate L3): PriorityQueue by (lane, seq) so Lane 0 always preempts.
+    - preemptive=True (legacy name): PriorityQueue by (lane, seq), queued work only.
     - preemptive=False (Direct-Push / FIFO ablation): strict FIFO ordering regardless of lane.
     """
 
@@ -60,40 +64,62 @@ class PreemptiveScheduler:
         concurrency: int = 1,
         preemptive: bool = True,
         max_lane2_backlog: int = 4,
+        max_pending: int = 128,
     ) -> None:
         if concurrency < 1:
             raise ValueError("concurrency must be >= 1")
         self.concurrency = concurrency
         self.preemptive = preemptive
         self.max_lane2_backlog = max_lane2_backlog
+        self.max_pending = max_pending
         self._queue: asyncio.PriorityQueue[_QueuedItem] = asyncio.PriorityQueue()
         self._seq: int = 0
         self._workers: list[asyncio.Task[None]] = []
         self._running: bool = False
         self._lane2_pending: int = 0
         self.dropped_lane2_backpressure: int = 0
-        self.metrics: list[TaskExecutionMetrics] = []
+        self.metrics: deque[TaskExecutionMetrics] = deque(maxlen=512)
         self.max_active_workers_seen: int = 0
         self._active_workers: int = 0
+        self._accepting = True
 
     async def start(self) -> None:
         if self._running:
             return
         self._running = True
+        self._accepting = True
         self._workers = [
             asyncio.create_task(self._worker_loop(idx), name=f"pg-worker-{idx}")
             for idx in range(self.concurrency)
         ]
 
-    async def stop(self) -> None:
+    async def stop(self, *, drain: bool = True) -> None:
         if not self._running:
             return
-        await self._queue.join()
+        self._accepting = False
+        if drain:
+            await self._queue.join()
         self._running = False
         for worker in self._workers:
             worker.cancel()
         await asyncio.gather(*self._workers, return_exceptions=True)
         self._workers.clear()
+        while not self._queue.empty():
+            item = self._queue.get_nowait()
+            item.future.cancel()
+            self._queue.task_done()
+        self._lane2_pending = 0
+
+    def status(self) -> dict[str, Any]:
+        return {
+            "concurrency": self.concurrency, "queued": self._queue.qsize(),
+            "active": self._active_workers, "max_active": self.max_active_workers_seen,
+            "lane2_dropped": self.dropped_lane2_backpressure,
+            "policy": "queued-priority; in-flight requests finish normally",
+            "recent": [{"task_id": m.task_id, "lane": int(m.lane),
+                        "queue_wait_ms": m.queue_wait_ms, "exec_ms": m.exec_ms}
+                       for m in list(self.metrics)[-10:]],
+        }
 
     async def submit(
         self,
@@ -105,6 +131,10 @@ class PreemptiveScheduler:
     ) -> tuple[Any, TaskExecutionMetrics]:
         if not self._running:
             await self.start()
+        if not self._accepting:
+            raise SchedulerBusyError("Scheduler is shutting down.")
+        if self._queue.qsize() >= self.max_pending:
+            raise SchedulerBusyError("Model queue is full; retry later.")
 
         # Backpressure protection for low-priority Lane 2 digests under storms
         if self.preemptive and lane == Lane.PERIODIC_DIGEST and self._lane2_pending >= self.max_lane2_backlog:
@@ -150,6 +180,9 @@ class PreemptiveScheduler:
             item = await self._queue.get()
             if item.lane == Lane.PERIODIC_DIGEST:
                 self._lane2_pending = max(0, self._lane2_pending - 1)
+            if item.future.cancelled():
+                self._queue.task_done()
+                continue
             started_at = time.perf_counter()
             self._active_workers += 1
             if self._active_workers > self.max_active_workers_seen:
@@ -170,6 +203,9 @@ class PreemptiveScheduler:
                 self.metrics.append(metric)
                 if not item.future.done():
                     item.future.set_result((value, metric))
+            except asyncio.CancelledError:
+                item.future.cancel()
+                raise
             except Exception as exc:  # noqa: BLE001
                 if not item.future.done():
                     item.future.set_exception(exc)

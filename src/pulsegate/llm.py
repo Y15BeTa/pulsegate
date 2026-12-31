@@ -18,7 +18,7 @@ import json
 import os
 import time
 from abc import ABC, abstractmethod
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -194,10 +194,12 @@ class BudgetGuard:
         self.max_cost_cny = float(max_cost_cny)
         self.checkpoint_path = Path(checkpoint_path) if checkpoint_path else None
         self.calls_made: int = 0
+        self.calls_attempted: int = 0
         self.spent_cny: float = 0.0
         self.total_tokens: int = 0
         self._cache: dict[str, LLMResult] = {}
         self._lock = asyncio.Lock()
+        self.request_lock = asyncio.Lock()
 
         if self.checkpoint_path and self.checkpoint_path.is_file():
             self._load_checkpoint()
@@ -215,6 +217,7 @@ class BudgetGuard:
             req_key = rec.get("request_key", "")
             usage = LLMUsage(**rec.get("usage", {}))
             self.calls_made += 1
+            self.calls_attempted += 1
             self.spent_cny = round(self.spent_cny + usage.cost_cny, 8)
             self.total_tokens += usage.total_tokens
             if req_key:
@@ -229,9 +232,9 @@ class BudgetGuard:
     def lookup(self, request_key: str) -> LLMResult | None:
         return self._cache.get(request_key)
 
-    async def check_before_call(self, estimated_cost_cny: float = 0.0) -> None:
+    async def check_before_call(self, estimated_cost_cny: float = 0.0, *, reserve: bool = False) -> None:
         async with self._lock:
-            if self.calls_made + 1 > self.max_calls:
+            if self.calls_attempted + 1 > self.max_calls:
                 raise BudgetExceededError(
                     f"Call budget exceeded: {self.calls_made}/{self.max_calls} calls already used."
                 )
@@ -240,6 +243,8 @@ class BudgetGuard:
                     f"Cost budget exceeded: {self.spent_cny:.4f} CNY + est {estimated_cost_cny:.4f} CNY "
                     f"> limit {self.max_cost_cny:.2f} CNY."
                 )
+            if reserve:
+                self.calls_attempted += 1
 
     async def record(self, result: LLMResult, *, profile_name: str, tag: str = "") -> None:
         async with self._lock:
@@ -266,6 +271,7 @@ class BudgetGuard:
     def summary(self) -> dict[str, Any]:
         return {
             "calls_made": self.calls_made,
+            "calls_attempted": self.calls_attempted,
             "max_calls": self.max_calls,
             "spent_cny": round(self.spent_cny, 6),
             "max_cost_cny": self.max_cost_cny,
@@ -357,7 +363,12 @@ class DeterministicMockBackend(LLMBackend):
 
     def _generate_reply(self, user_content: str, *, tag: str) -> str:
         lower = user_content.lower()
-        if tag == "triage" or "triage" in tag:
+        if tag == "direct_push":
+            # Classify only the latest event and use the SAME policy as triage.
+            # Mock quality is a software check, not evidence of semantic accuracy.
+            user_content = user_content.rsplit("\nLatest: ", 1)[-1]
+            lower = user_content.lower()
+        if tag == "direct_push" or tag == "triage" or "triage" in tag:
             urgent_markers = (
                 "p0",
                 "故障",
@@ -381,35 +392,6 @@ class DeterministicMockBackend(LLMBackend):
             )
         if tag == "digest":
             return "已汇总近期低优先级多模态信号：无新增未处理的 P0 紧急事件，普通群聊与系统波动已归档。"
-        if tag == "direct_push":
-            # In naive direct-push, every signal is processed directly and often over-notifies
-            # whenever any elevated alert/chat/email looks remotely actionable.
-            looks_notable = any(
-                m in lower
-                for m in (
-                    "p0",
-                    "故障",
-                    "宕机",
-                    "紧急",
-                    "fatal",
-                    "sev0",
-                    "outage",
-                    "critical",
-                    "5分钟后开始",
-                    "mem_pct",
-                    "warn",
-                    "promo",
-                    "推广",
-                    "上线",
-                    "pr #",
-                    "吃",
-                )
-            )
-            decision = "NOTIFY_NOW" if looks_notable else "IGNORE"
-            return json.dumps(
-                {"action": decision, "title": "Direct Push Notice", "reason": "Direct raw event evaluation."},
-                ensure_ascii=False,
-            )
         # Interactive Lane 0 user chat reply
         return f"已收到您的请求（{user_content[:40]}）。主对话处于最高优先级车道，已结合最新增量摘要给出响应。"
 
@@ -426,6 +408,7 @@ class OpenAICompatibleBackend(LLMBackend):
         timeout_sec: float = 45.0,
         http_client: httpx.AsyncClient | None = None,
         replay_cached_latency_scale: float = 0.0,
+        use_cache: bool = True,
     ) -> None:
         if profile_name not in MODEL_PROFILES:
             raise ValueError(f"Unknown model profile '{profile_name}'. Choose from: {sorted(MODEL_PROFILES)}")
@@ -435,8 +418,11 @@ class OpenAICompatibleBackend(LLMBackend):
         self.timeout_sec = timeout_sec
         self._external_client = http_client
         self.replay_cached_latency_scale = replay_cached_latency_scale
+        self.use_cache = use_cache
 
         env_file = load_dotenv_file(dotenv_path)
+        if profile_name == "local":
+            self.profile = replace(self.profile, model_id=os.environ.get("LOCAL_LLM_MODEL") or env_file.get("LOCAL_LLM_MODEL") or self.profile.model_id)
         self._api_key = os.environ.get(self.profile.api_key_env) or env_file.get(self.profile.api_key_env, "")
         self.base_url = (
             os.environ.get(self.profile.base_url_env)
@@ -475,8 +461,16 @@ class OpenAICompatibleBackend(LLMBackend):
         temperature: float = 0.0,
         tag: str = "",
     ) -> LLMResult:
-        req_key = make_request_key(self.profile.name, self.profile.model_id, messages, tag=tag)
-        cached = self.budget_guard.lookup(req_key)
+        # Serialize guard admission through accounting, including shared guards.
+        if self.profile.name == "local":
+            return await self._complete(messages, max_tokens=max_tokens, temperature=temperature, tag=tag)
+        async with self.budget_guard.request_lock:
+            return await self._complete(messages, max_tokens=max_tokens, temperature=temperature, tag=tag)
+
+    async def _complete(self, messages, *, max_tokens=160, temperature=0.0, tag="") -> LLMResult:
+        key_tag = f"{tag}|max_tokens={max_tokens}|temperature={temperature}"
+        req_key = make_request_key(self.profile.name, self.profile.model_id, messages, tag=key_tag)
+        cached = self.budget_guard.lookup(req_key) if self.use_cache else None
         if cached is not None:
             if self.replay_cached_latency_scale > 0 and cached.usage.latency_ms > 0:
                 await asyncio.sleep((cached.usage.latency_ms * self.replay_cached_latency_scale) / 1000.0)
@@ -492,7 +486,7 @@ class OpenAICompatibleBackend(LLMBackend):
         est_cost = self.profile.compute_cost_cny(
             prompt_tokens=est_prompt, cached_tokens=0, completion_tokens=est_out
         )
-        await self.budget_guard.check_before_call(estimated_cost_cny=est_cost)
+        await self.budget_guard.check_before_call(estimated_cost_cny=est_cost, reserve=True)
 
         payload = self.build_request_payload(messages, max_tokens=max_tokens, temperature=temperature)
         headers = {

@@ -1,0 +1,149 @@
+{
+  "input_kind": "OS-generated synthetic speech, not microphone recordings",
+  "asr": "local multilingual Whisper tiny, CPU int8",
+  "silence": {
+    "signal_id": "mic-000001",
+    "outcome": "dropped_l1",
+    "alert": null,
+    "transcript": "",
+    "asr_ms": 0.0,
+    "asr_called": false,
+    "duration_sec": 1.0,
+    "total_ms": 1.1
+  },
+  "cases": [
+    {
+      "case_id": "en-urgent",
+      "input_text": "Emergency! There is an urgent server outage. Please help immediately.",
+      "expected_urgent": true,
+      "notified": true,
+      "matched": true,
+      "http_status": 200,
+      "result": {
+        "signal_id": "mic-000002",
+        "outcome": "notify_now",
+        "rule_id": "r-p0-urgent",
+        "alert": {
+          "alert_id": "wal-0001",
+          "event_id": "mic-000002",
+          "ts": 1798712064.6817338,
+          "source": "mic.browser",
+          "modality": "audio",
+          "priority": "P0",
+          "title": "Urgent (r-p0-urgent)",
+          "message": "[Voice/local] Emergency, there is an urgent server outage, please help immediately.",
+          "rule_id": "r-p0-urgent",
+          "latency_ms": 0.0
+        },
+        "transcript": "Emergency, there is an urgent server outage, please help immediately.",
+        "asr_ms": 621.56,
+        "asr_called": true,
+        "duration_sec": 4.1296875,
+        "total_ms": 625.1
+      }
+    },
+    {
+      "case_id": "en-normal",
+      "input_text": "Please make a note to organize the meeting notes this afternoon.",
+      "expected_urgent": false,
+      "notified": false,
+      "matched": true,
+      "http_status": 200,
+      "result": {
+        "signal_id": "mic-000003",
+        "outcome": "digest_later",
+        "rule_id": "r-default-digest",
+        "alert": null,
+        "transcript": "Please make a note to organize the meeting notes this afternoon.",
+        "asr_ms": 297.65,
+        "asr_called": true,
+        "duration_sec": 3.2024375,
+        "total_ms": 300.2
+      }
+    },
+    {
+      "case_id": "zh-urgent",
+      "input_text": "紧急，服务器发生故障，请立刻处理。",
+      "expected_urgent": true,
+      "notified": true,
+      "matched": true,
+      "http_status": 200,
+      "result": {
+        "signal_id": "mic-000004",
+        "outcome": "notify_now",
+        "rule_id": "r-p0-urgent",
+        "alert": {
+          "alert_id": "wal-0002",
+          "event_id": "mic-000004",
+          "ts": 1798712066.352741,
+          "source": "mic.browser",
+          "modality": "audio",
+          "priority": "P0",
+          "title": "Urgent (r-p0-urgent)",
+          "message": "[Voice/local] 緊急 服務器發生故障 請立刻處理",
+          "rule_id": "r-p0-urgent",
+          "latency_ms": 0.0
+        },
+        "transcript": "緊急 服務器發生故障 請立刻處理",
+        "asr_ms": 307.11,
+        "asr_called": true,
+        "duration_sec": 3.8596875,
+        "total_ms": 310.05
+      }
+    },
+    {
+      "case_id": "zh-normal",
+      "input_text": "今天下午整理一下会议记录。",
+      "expected_urgent": false,
+      "notified": false,
+      "matched": true,
+      "http_status": 200,
+      "result": {
+        "signal_id": "mic-000005",
+        "outcome": "digest_later",
+        "rule_id": "r-default-digest",
+        "alert": null,
+        "transcript": "今天下午整理一下會議進入",
+        "asr_ms": 292.32,
+        "asr_called": true,
+        "duration_sec": 2.6058125,
+        "total_ms": 294.48
+      }
+    },
+    {
+      "case_id": "zh-negation",
+      "input_text": "故障演练已经结束，不需要处理。",
+      "expected_urgent": false,
+      "notified": true,
+      "matched": false,
+      "http_status": 200,
+      "result": {
+        "signal_id": "mic-000006",
+        "outcome": "notify_now",
+        "rule_id": "r-p0-urgent",
+        "alert": {
+          "alert_id": "wal-0003",
+          "event_id": "mic-000006",
+          "ts": 1798712067.965659,
+          "source": "mic.browser",
+          "modality": "audio",
+          "priority": "P0",
+          "title": "Urgent (r-p0-urgent)",
+          "message": "[Voice/local] 故障眼鏈已經結束,不需要處理",
+          "rule_id": "r-p0-urgent",
+          "latency_ms": 0.0
+        },
+        "transcript": "故障眼鏈已經結束,不需要處理",
+        "asr_ms": 301.45,
+        "asr_called": true,
+        "duration_sec": 3.122,
+        "total_ms": 304.05
+      }
+    }
+  ],
+  "urgent_recall": 1.0,
+  "false_alarm_rate": 0.3333333333333333,
+  "matched": 4,
+  "total": 5,
+  "limitations": "Tiny sample; negated urgency illustrates the keyword router's semantic limitation."
+}

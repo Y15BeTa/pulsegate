@@ -61,6 +61,8 @@ class BenchmarkMetrics(BaseModel):
     max_active_workers: int
     l1_stats: dict[str, Any] = Field(default_factory=dict)
     l2_stats: dict[str, Any] = Field(default_factory=dict)
+    checkpoint_hits: int = 0
+    evaluation_version: str = "2.0-fair-mock"
 
 
 class BenchmarkRunOutput(BaseModel):
@@ -134,7 +136,10 @@ async def run_benchmark_mode(
     l1 = L1NoiseFilter(rule_manager=rm if use_l1 else None)
     l2 = L2RuleAndWindowLayer(rm, window_sec=45.0, dedup_ttl_sec=45.0)
     workbench = EventDigestWorkbench()
-    scheduler = PreemptiveScheduler(concurrency=concurrency, preemptive=use_preemptive)
+    # Finite benchmark deliberately admits its whole stream (baseline must not
+    # silently discard events). The long-running web runtime uses a smaller cap.
+    scheduler = PreemptiveScheduler(concurrency=concurrency, preemptive=use_preemptive,
+                                    max_pending=len(benchmark.signals) + len(benchmark.chat_turns) + 1)
     await scheduler.start()
 
     # Naive rolling history for Direct-Push (demonstrating raw-event context inflation)
@@ -145,6 +150,7 @@ async def run_benchmark_mode(
     completion_tokens = 0
     total_tokens = 0
     total_cost_cny = 0.0
+    checkpoint_hits = 0
 
     alerts: list[ProactiveAlert] = []
     chat_replies: list[dict[str, Any]] = []
@@ -158,7 +164,8 @@ async def run_benchmark_mode(
     pending_digests_batch: list[DigestEntry] = []
 
     def _record_usage(res: Any) -> None:
-        nonlocal llm_calls, prompt_tokens, completion_tokens, total_tokens, total_cost_cny
+        nonlocal llm_calls, prompt_tokens, completion_tokens, total_tokens, total_cost_cny, checkpoint_hits
+        checkpoint_hits += int(res.from_checkpoint)
         llm_calls += 1
         prompt_tokens += res.usage.prompt_tokens
         completion_tokens += res.usage.completion_tokens
@@ -310,69 +317,76 @@ async def run_benchmark_mode(
         except asyncio.TimeoutError:
             chat_timeouts += 1
 
-    # Merge signals and user chat turns onto a unified chronological timeline
-    timeline: list[tuple[float, int, str, Any]] = []
-    for sig in benchmark.signals:
-        timeline.append((sig.ts, 0, sig.signal_id, sig))
-    for chat in benchmark.chat_turns:
-        timeline.append((chat.ts, 1, chat.chat_id, chat))
-    timeline.sort(key=lambda x: (x[0], x[1], x[2]))
+    try:
+        # Merge signals and user chat turns onto a unified chronological timeline
+        timeline: list[tuple[float, int, str, Any]] = []
+        for sig in benchmark.signals:
+            timeline.append((sig.ts, 0, sig.signal_id, sig))
+        for chat in benchmark.chat_turns:
+            timeline.append((chat.ts, 1, chat.chat_id, chat))
+        timeline.sort(key=lambda x: (x[0], x[1], x[2]))
 
-    prev_ts = timeline[0][0] if timeline else 0.0
-    for ts, kind, _, obj in timeline:
-        dt = max(0.0, ts - prev_ts)
-        prev_ts = ts
-        if dt > 0 and timeline_compress > 0:
-            await asyncio.sleep(dt * timeline_compress)
+        prev_ts = timeline[0][0] if timeline else 0.0
+        for ts, kind, _, obj in timeline:
+            dt = max(0.0, ts - prev_ts)
+            prev_ts = ts
+            if dt > 0 and timeline_compress > 0:
+                await asyncio.sleep(dt * timeline_compress)
 
-        if kind == 1:
-            pending_tasks.append(asyncio.create_task(_dispatch_chat(obj)))
-            continue
+            if kind == 1:
+                pending_tasks.append(asyncio.create_task(_dispatch_chat(obj)))
+                continue
 
-        sig: RawSignal = obj
-        if mode == RunMode.DIRECT_PUSH:
-            pending_tasks.append(asyncio.create_task(_dispatch_direct_push(sig)))
-            continue
+            sig: RawSignal = obj
+            if mode == RunMode.DIRECT_PUSH:
+                pending_tasks.append(asyncio.create_task(_dispatch_direct_push(sig)))
+                continue
 
-        # L1 zero-token preprocessing
-        ev = l1.process(sig)
-        if ev is None:
-            continue
+            # L1 zero-token preprocessing
+            ev = l1.process(sig)
+            if ev is None:
+                continue
 
-        if mode == RunMode.ABLATION_L1:
-            # +L1 only (no L2 aggregation/routing, FIFO scheduler)
-            pending_tasks.append(asyncio.create_task(_dispatch_triage(ev, lane=Lane.PERIODIC_DIGEST)))
-            continue
+            if mode == RunMode.ABLATION_L1:
+                # +L1 only (no L2 aggregation/routing, FIFO scheduler)
+                pending_tasks.append(asyncio.create_task(_dispatch_triage(ev, lane=Lane.PERIODIC_DIGEST)))
+                continue
 
-        # L2 rule routing & sliding-window aggregation
-        outcome = l2.process(ev)
-        if outcome.deduped_l2:
-            continue
-        if outcome.decision.action == RuleAction.NOTIFY_NOW:
-            pending_tasks.append(
-                asyncio.create_task(
-                    _dispatch_triage(ev, rule_id=outcome.decision.rule_id, lane=Lane.URGENT_ALERT)
+            # L2 rule routing & sliding-window aggregation
+            outcome = l2.process(ev)
+            if outcome.deduped_l2:
+                continue
+            if outcome.decision.action == RuleAction.NOTIFY_NOW:
+                pending_tasks.append(
+                    asyncio.create_task(
+                        _dispatch_triage(ev, rule_id=outcome.decision.rule_id, lane=Lane.URGENT_ALERT)
+                    )
                 )
-            )
-        elif outcome.batched_digest is not None:
-            pending_digests_batch.append(outcome.batched_digest)
-            if len(pending_digests_batch) >= 3:
+            elif outcome.batched_digest is not None:
+                pending_digests_batch.append(outcome.batched_digest)
+                if len(pending_digests_batch) >= 3:
+                    batch = list(pending_digests_batch)
+                    pending_digests_batch.clear()
+                    pending_tasks.append(asyncio.create_task(_dispatch_digest_batch(batch)))
+
+        # Flush remaining L2 windows in a single consolidated digest call
+        if use_l2:
+            tail_digests = l2.flush_all()
+            pending_digests_batch.extend(tail_digests)
+            if pending_digests_batch:
                 batch = list(pending_digests_batch)
                 pending_digests_batch.clear()
                 pending_tasks.append(asyncio.create_task(_dispatch_digest_batch(batch)))
 
-    # Flush remaining L2 windows in a single consolidated digest call
-    if use_l2:
-        tail_digests = l2.flush_all()
-        pending_digests_batch.extend(tail_digests)
-        if pending_digests_batch:
-            batch = list(pending_digests_batch)
-            pending_digests_batch.clear()
-            pending_tasks.append(asyncio.create_task(_dispatch_digest_batch(batch)))
+        if pending_tasks:
+            await asyncio.gather(*pending_tasks)
 
-    if pending_tasks:
-        await asyncio.gather(*pending_tasks)
-    await scheduler.stop()
+    finally:
+        for task in pending_tasks:
+            if not task.done():
+                task.cancel()
+        await asyncio.gather(*pending_tasks, return_exceptions=True)
+        await scheduler.stop(drain=False)
 
     # Compute ground-truth recall & false alarm rate
     alerted_ids = {a.event_id for a in alerts}
@@ -412,6 +426,7 @@ async def run_benchmark_mode(
         max_active_workers=scheduler.max_active_workers_seen,
         l1_stats=l1.stats() if use_l1 else {},
         l2_stats=l2.stats() if use_l2 else {},
+        checkpoint_hits=checkpoint_hits,
     )
     return BenchmarkRunOutput(
         metrics=metrics,
