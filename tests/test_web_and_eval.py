@@ -8,6 +8,7 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from pulsegate.eval import run_offline_eval
+from pulsegate.live_telemetry import _parse_macos_battery_pct, _parse_macos_memory_pct, sample_local_system_metrics
 from pulsegate.web import app
 
 
@@ -103,3 +104,33 @@ def test_offline_eval_generates_json_md_and_png(tmp_path: Path) -> None:
     assert (tmp_path / "comparison.png").stat().st_size > 10_000
     assert payload["checks"]["summary_deltas"]["c1"]["token_reduction_pct"] >= 80.0
     assert payload["checks"]["summary_deltas"]["c2"]["token_reduction_pct"] >= 80.0
+
+
+def test_live_telemetry_parsers_and_web_endpoints() -> None:
+    vm_sample = (
+        "Mach Virtual Memory Statistics: (page size of 16384 bytes)\n"
+        "Pages active: 200000.\n"
+        "Pages wired down: 100000.\n"
+        "Pages occupied by compressor: 50000.\n"
+    )
+    mem_pct = _parse_macos_memory_pct(vm_sample, total_bytes=16 * 1024**3)
+    assert mem_pct is not None and 20.0 <= mem_pct <= 60.0
+
+    batt = _parse_macos_battery_pct("Now drawing from 'AC Power'\n -InternalBattery-0 (id=1) 87%; charging")
+    assert batt == 87.0
+
+    snap = sample_local_system_metrics()
+    assert "metrics" in snap and "cpu_pct" in snap["metrics"]
+
+    client = TestClient(app)
+    r_live = client.post("/api/ingest/live-system")
+    assert r_live.status_code == 200
+    assert "snapshot" in r_live.json()
+
+    # Backend switcher stays safe on invalid profile and cleanly returns to mock
+    r_bad = client.post("/api/backend", json={"profile": "nonexistent-model"})
+    assert r_bad.status_code == 200 and r_bad.json()["ok"] is False
+
+    r_mock = client.post("/api/backend", json={"profile": "mock"})
+    assert r_mock.status_code == 200 and r_mock.json()["ok"] is True
+

@@ -72,6 +72,8 @@ All live API calls are guarded by `BudgetGuard` (`--max-calls` and `--max-cost-c
 
 ## Offline Benchmark Summary (`pulsegate_multimodal_v1`)
 
+![PulseGate Evaluation Comparison](docs/comparison.png)
+
 Evaluated on 240 deterministic multimodal signals across 5 scenarios (`daily_low_freq`, `chat_storm`, `repeated_sys_alerts`, `urgent_preemption`, `concurrent_user_chat`) + 18 interleaved user chat turns:
 
 | Concurrency | Mode | LLM Calls | Total Tokens | Token Reduction | Chat P95 Wait (ms) | Wait Reduction | P0 Recall | False Alarm Rate |
@@ -99,6 +101,26 @@ Users can modify L1/L2 rules directly from the main chat window with zero restar
 - `"把内存告警阈值调到 90%"` → hot-propagates threshold directly to L1 `SystemMetricAdapter`.
 - `"回滚规则"` / `"恢复默认规则"` → instant version rollback or reset.
 
+## Interactive Web Console & ModelScope Studio Deployment
+
+Run locally:
+
+```bash
+pulsegate demo --host 127.0.0.1 --port 8000
+```
+
+Features in the single-page console:
+- **Live Backend Switcher**: switch between 0-CNY Offline Mock, local Ollama/llama.cpp, or budget-guarded live API profiles (`deepseek-flash`, `hy4-flash`).
+- **Opt-in Real Host Telemetry**: one-click read-only sampling of local CPU, memory, and battery metrics fed straight through the L1/L2 funnel (zero OS permission popups).
+- **One-Click Replay Comparison & Natural-Language Rule Editing**: edit rules in plain Chinese/English and roll back versions live.
+
+Deploy to Docker / ModelScope Studio (port `7860`):
+
+```bash
+docker build -t pulsegate-demo .
+docker run -p 7860:7860 pulsegate-demo
+```
+
 ## Project Layout
 
 ```text
@@ -109,6 +131,7 @@ src/pulsegate/
 │   ├── audio.py         # Deterministic PCM WAV synthesizer & zero-token local VAD
 │   ├── device.py        # System metric hysteresis/cooldown + 64-bit 2D-DCT screen pHash
 │   └── office.py        # Group chat / email / calendar normalizer & fingerprint dedup
+├── live_telemetry.py    # Zero-dependency opt-in local CPU/Memory/Battery sampler
 ├── replay.py            # Deterministic 5-scenario multimodal replay benchmark
 ├── rules.py             # Versioned JSON Rule DSL, hot-reload/rollback, Chat NL compiler
 ├── rule_comparison.py   # Before/After replay comparison for dynamic rule edits
@@ -119,6 +142,8 @@ src/pulsegate/
 ├── eval.py              # CLI evaluation suite (--check offline / --live budgeted)
 ├── web.py               # Lightweight FastAPI + single-page HTML interactive console
 └── cli.py               # `pulsegate eval` and `pulsegate demo` CLI entrypoint
+docs/comparison.png      # Reproducible 4-panel benchmark & ablation chart
+Dockerfile               # Container image for ModelScope Studio / Spaces deployment
 tests/                   # 100% offline pytest suite (adapters, scheduler, rules, budget, web)
 ```
 
