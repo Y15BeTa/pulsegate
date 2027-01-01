@@ -12,7 +12,9 @@ This document maps the Topic 5.1 requirements to local deliverables and provides
 - Source archive: `python scripts/package_release.py` → `dist/pulsegate-source.zip`
 - GitHub repository: [https://github.com/Y15BeTa/pulsegate](https://github.com/Y15BeTa/pulsegate) (public).
 - ModelScope repository / Studio: pending publication and owner confirmation.
-- Review commit/tag: pending owner-approved commit. Use the source archive's SHA256SUMS.json for this draft.
+- Verified source revision: `a603cbc8c1f6a529923bd8d940c67346deb38336`.
+- Hosted CI: [Python 3.11 and 3.12 tests, offline evaluation and builds passed](https://github.com/Y15BeTa/pulsegate/actions/runs/52975250337).
+- Registration form: https://modelscope.cn/events/455/signup (login required).
 
 ## Prepared project description (English)
 
@@ -60,9 +62,11 @@ This document maps the Topic 5.1 requirements to local deliverables and provides
 ## External actions remaining
 
 1. Confirm registration status and submitter identity; obtain Mentor review of the proposal and final scope.
-2. Approve repository names, visibility, and the reviewed source revision.
+2. GitHub publication is complete; preserve a fixed release revision for review.
 3. Complete ModelScope publication, create the replay-only Studio, then insert actual reciprocal URLs.
 4. Manually check real microphone speech and window sharing on the user's browser.
 5. Inspect the final recording and report, then submit the approved links and contribution statement.
+
+Status checked 2027-01-01: the overall registration form is accessible and accepts registration after login; the topic page still displays a not-open label. Registration is not yet confirmed for this account. Required fields include real name, phone, email, WeChat ID, affiliation/title, ModelScope profile, topic preferences, proposal, team preference and discovery channel. Missing personal facts must be supplied by the owner.
 
 The [official Topic 5.1 page](https://yinchao-ms-aiht2027.ms.show/5.1.html) and [competition page](https://yinchao-ms-aiht2027.ms.show/) were checked on 2026-12-31. The competition page lists registration closing on 2027-01-10 at 18:00 Beijing time; the topic-specific button currently says registration is not open. Confirm the account/form status directly before submission.

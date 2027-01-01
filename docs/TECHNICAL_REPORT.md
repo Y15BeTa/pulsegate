@@ -12,7 +12,7 @@ PulseGate is an event-driven Personal Agent harness for one or two admitted mode
 
 Implemented: typed event adapters, zero-token noise filtering, versioned four-action rules, bounded deduplication and aggregation, queued priority scheduling, automatic digest expiry, interactive chat, natural-language rule updates with fallback, rollback/export/optional private persistence, offline multimodal replay, baseline and ablations, real local-model measurements, optional local ASR, browser window sharing, host telemetry, and opt-in desktop notifications. Audio/images are processed in memory. The web runtime does not save user chat or model responses to checkpoints.
 
-The local delivery includes locked dependencies, a diagnostic command, one-command verification, CI configuration, wheel/sdist/source packaging, a public replay Docker configuration, and a recorded console walkthrough. CI execution on GitHub and Docker image execution were not performed: hosted CI results are tracked separately and no local Docker runtime is available.
+The local delivery includes locked dependencies, a diagnostic command, one-command verification, CI configuration, wheel/sdist/source packaging, a public replay Docker configuration, and a recorded console walkthrough. [Hosted CI](https://github.com/Y15BeTa/pulsegate/actions/runs/52975250337) passed tests, offline evaluation and builds on Python 3.11 and 3.12. Docker image execution remains unverified because no local Docker runtime is available.
 
 ## 3. Architecture and technical approach
 
