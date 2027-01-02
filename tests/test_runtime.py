@@ -96,9 +96,27 @@ def test_screen_dedup_foreign_origin_and_public_demo(monkeypatch):
         assert second.json()["outcome"] == "dropped_l1"
         assert client.post("/api/ingest/live-screen", content=b"not an image").status_code == 422
         assert client.post("/api/rules/reset", headers={"Origin": "https://other.example"}).status_code == 403
+        assert client.post(
+            "/api/rules/reset",
+            headers={"Origin": "https://y15beta-pulsegate.ms.show", "X-Forwarded-Host": "y15beta-pulsegate.ms.show"},
+        ).status_code == 200
+        assert client.post(
+            "/api/rules/reset",
+            headers={"Origin": "https://y15beta-pulsegate.ms.show", "Sec-Fetch-Site": "same-origin"},
+        ).status_code == 200
+        assert client.post(
+            "/api/rules/reset",
+            headers={"Origin": "https://evil.ms.show", "Sec-Fetch-Site": "same-site"},
+        ).status_code == 403
         monkeypatch.setenv("PULSEGATE_PUBLIC_DEMO", "1")
+        assert client.get("/api/status").json()["public_demo"] is True
         assert client.post("/api/ingest/live-system").status_code == 403
         assert client.post("/api/ingest/live-audio", content=b"x").status_code == 403
+        assert client.post(
+            "/api/replay",
+            json={"concurrency": 1},
+            headers={"Origin": "https://y15beta-pulsegate.ms.show", "Sec-Fetch-Site": "same-origin"},
+        ).status_code == 200
 
 
 def test_opt_in_rules_survive_restart_without_chat_storage(tmp_path, monkeypatch):

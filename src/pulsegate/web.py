@@ -223,6 +223,7 @@ class DemoState:
     def status_dict(self) -> dict[str, Any]:
         return {
             "service": "pulsegate-demo",
+            "public_demo": os.environ.get("PULSEGATE_PUBLIC_DEMO") == "1",
             "active_backend": self.active_profile,
             "available_backends": ["mock", "deepseek-flash", "hy4-flash", "local"],
             "web_budget": self.web_budget_guard.summary(),
@@ -256,13 +257,41 @@ async def lifespan(app):
 app = FastAPI(title="PulseGate Demo", version="0.1.0", lifespan=lifespan)
 
 
+def _normalize_netloc(netloc: str) -> str:
+    value = netloc.strip().lower()
+    if value.endswith(":443"):
+        return value[:-4]
+    if value.endswith(":80"):
+        return value[:-3]
+    return value
+
+
 @app.middleware("http")
 async def same_origin_mutations(request: Request, call_next):
     origin = request.headers.get("origin")
     if request.method == "POST" and origin:
         from urllib.parse import urlsplit
-        if urlsplit(origin).netloc != request.headers.get("host"):
+
+        origin_netloc = _normalize_netloc(urlsplit(origin).netloc)
+        allowed_hosts = set()
+        for header in ("host", "x-forwarded-host", "x-original-host"):
+            raw = request.headers.get(header)
+            if raw:
+                first = _normalize_netloc(raw.split(",")[0])
+                if first:
+                    allowed_hosts.add(first)
+        extra_hosts = os.environ.get("PULSEGATE_ALLOWED_HOSTS", "")
+        for item in extra_hosts.split(","):
+            norm = _normalize_netloc(item)
+            if norm:
+                allowed_hosts.add(norm)
+        sec_fetch_site = (request.headers.get("sec-fetch-site") or "").strip().lower()
+        # Allow exact host/forwarded-host match or browser-enforced same-origin fetch
+        # (handles hosting reverse proxies such as ModelScope Studio that rewrite Host).
+        same_origin = (bool(origin_netloc) and origin_netloc in allowed_hosts) or (sec_fetch_site == "same-origin")
+        if not same_origin:
             from fastapi.responses import JSONResponse
+
             return JSONResponse({"detail": "Cross-origin mutations are not allowed."}, status_code=403)
     return await call_next(request)
 
@@ -335,7 +364,7 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
       <option value="local">Model: Local Ollama/vLLM</option>
     </select>
     <button id="btnReplay" onclick="runReplay()">▶ Run Replay Comparison</button>
-    <button class="emerald" onclick="sampleHostTelemetry()">🖥 Sample Real Host Metrics</button>
+    <button id="btnHost" class="emerald" onclick="sampleHostTelemetry()">🖥 Sample Real Host Metrics</button>
     <button class="secondary" onclick="injectSample('urgent')">+ P0 Urgent</button>
     <button class="secondary" onclick="injectSample('noise')">+ Storm Noise</button>
     <button class="secondary" onclick="enableNotifications()">开启桌面提醒</button>
@@ -589,7 +618,10 @@ async function refreshStatus() {
   document.getElementById('backendBanner').textContent =
     `Active Chat Backend: ${d.active_backend} | Live Web Budget: ${b.calls_made}/${b.max_calls} calls, ${b.spent_cny.toFixed(4)}/${b.max_cost_cny.toFixed(2)} CNY`;
 
-  if (d.last_host_snapshot) {
+  if (d.public_demo) {
+    document.getElementById('hostBanner').textContent = 'Public Replay Demo Mode: Replay, Chat, NL Rules & Signal Injection active; live hardware capture & paid APIs are local-install only.';
+    document.getElementById('btnHost').title = 'Local install only (disabled in public replay demo)';
+  } else if (d.last_host_snapshot) {
     const m = d.last_host_snapshot.metrics;
     const parts = Object.entries(m).map(([k, v]) => `${k}=${v}%`).join(', ');
     document.getElementById('hostBanner').textContent = `Real Host (${d.last_host_snapshot.platform}): ${parts}`;
@@ -645,7 +677,8 @@ async function refreshStatus() {
 async function switchBackend(profile) {
   const res = await fetch('/api/backend', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({profile}) });
   const data = await res.json();
-  if (!data.ok) { alert(data.message); }
+  if (!res.ok) { alert(data.detail || 'Backend switch rejected'); }
+  else if (!data.ok) { alert(data.message); }
   await refreshStatus();
 }
 async function sendChat(msg) {
@@ -660,24 +693,43 @@ function submitChat() {
   el.value = '';
   sendChat(val);
 }
-async function rollbackRules() { await fetch('/api/rules/rollback', {method:'POST'}); await refreshStatus(); }
-async function resetRules() { await fetch('/api/rules/reset', {method:'POST'}); await refreshStatus(); }
+async function rollbackRules() {
+  const res = await fetch('/api/rules/rollback', {method:'POST'});
+  if (!res.ok) { const err = await res.json().catch(()=>({})); alert(err.detail || `Rollback failed (HTTP ${res.status})`); return; }
+  await refreshStatus();
+}
+async function resetRules() {
+  const res = await fetch('/api/rules/reset', {method:'POST'});
+  if (!res.ok) { const err = await res.json().catch(()=>({})); alert(err.detail || `Reset failed (HTTP ${res.status})`); return; }
+  await refreshStatus();
+}
 async function sampleHostTelemetry() {
-  await fetch('/api/ingest/live-system', {method:'POST'});
+  const res = await fetch('/api/ingest/live-system', {method:'POST'});
+  if (!res.ok) {
+    const err = await res.json().catch(()=>({}));
+    document.getElementById('hostBanner').textContent = err.detail || `Host sampling failed (HTTP ${res.status})`;
+    return;
+  }
   await refreshStatus();
 }
 async function injectSample(kind) {
   const body = kind === 'urgent'
     ? {source:'im.casual_group', modality:'chat', wall_hour:14, payload:{channel:'casual_group', sender:'oncall', text:'紧急：生产上线故障，请立刻介入'}}
     : {source:'im.casual_group', modality:'chat', wall_hour:14, payload:{channel:'casual_group', sender:'u1', text:'+1'}};
-  await fetch('/api/ingest', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+  const res = await fetch('/api/ingest', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+  if (!res.ok) { const err = await res.json().catch(()=>({})); alert(err.detail || `Signal ingest failed (HTTP ${res.status})`); return; }
   await refreshStatus();
 }
 async function runReplay() {
   const btn = document.getElementById('btnReplay');
   btn.disabled = true; btn.textContent = 'Running replay...';
   try {
-    await fetch('/api/replay', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({concurrency:1})});
+    const res = await fetch('/api/replay', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({concurrency:1})});
+    if (!res.ok) {
+      const err = await res.json().catch(()=>({}));
+      document.getElementById('replaySummary').textContent = `Replay failed: ${err.detail || `HTTP ${res.status}`}`;
+      return;
+    }
   } finally {
     btn.disabled = false; btn.textContent = '▶ Run Replay Comparison';
   }

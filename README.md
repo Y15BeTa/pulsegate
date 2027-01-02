@@ -3,7 +3,7 @@
 > Event-driven Personal Agent harness for low-concurrency local models (`concurrency = 1~2`) with high-frequency multimodal signal handling.  
 > 魔搭 AI 公开赛 2027（AI Hackathon Tour 2027）· 方向五 Personal Agent · 课题 5.1
 
-Source: [GitHub repository](https://github.com/Y15BeTa/pulsegate). ModelScope Studio deployment is pending.
+Source: [GitHub repository](https://github.com/Y15BeTa/pulsegate) · [ModelScope Studio and source](https://modelscope.cn/studios/Y15BeTa/pulsegate). The hosted replay demo uses the Mock backend; real capture and local-model evaluation are available through the local installation.
 
 ## Architecture
 
@@ -37,7 +37,7 @@ Multimodal Async Signals (Microphone Audio / System Telemetry & Screen pHash / C
 ## Current delivery
 
 Start with [SUBMISSION.md](SUBMISSION.md) for the requirement checklist, prepared English submission text,
-publication status, and demo links. GitHub/ModelScope publication and registration are not yet confirmed.
+publication status, and demo links. Source is published on GitHub and ModelScope, and competition registration has been submitted.
 
 ```bash
 ./scripts/run_demo.sh                          # locked local console; optional audio dependencies

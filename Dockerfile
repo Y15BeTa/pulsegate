@@ -14,4 +14,4 @@ USER demo
 EXPOSE 7860
 HEALTHCHECK --interval=30s --timeout=3s CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:7860/healthz')"
 
-CMD ["uvicorn", "pulsegate.web:app", "--host", "0.0.0.0", "--port", "7860"]
+CMD ["uvicorn", "pulsegate.web:app", "--host", "0.0.0.0", "--port", "7860", "--proxy-headers", "--forwarded-allow-ips=*"]
