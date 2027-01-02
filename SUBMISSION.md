@@ -1,6 +1,6 @@
 # PulseGate submission pack
 
-This document maps the Topic 5.1 requirements to local deliverables and provides reviewable submission copy; GitHub publication is authorized and the repository has been created; registration and ModelScope deployment remain pending.
+This document maps the Topic 5.1 requirements to deliverables and provides reviewable submission copy. Source is published on GitHub and ModelScope, competition registration has been submitted, and the hosted ModelScope Studio public replay Docker app is running with end-to-end online interaction verified.
 
 ## Quick links
 
@@ -11,9 +11,10 @@ This document maps the Topic 5.1 requirements to local deliverables and provides
 - Reproduce: `./scripts/verify.sh`
 - Source archive: `python scripts/package_release.py` → `dist/pulsegate-source.zip`
 - GitHub repository: [https://github.com/Y15BeTa/pulsegate](https://github.com/Y15BeTa/pulsegate) (public).
-- ModelScope repository / Studio: pending publication and owner confirmation.
-- Verified source revision: `a603cbc8c1f6a529923bd8d940c67346deb38336`.
-- Hosted CI: [Python 3.11 and 3.12 tests, offline evaluation and builds passed](https://github.com/Y15BeTa/pulsegate/actions/runs/52975250337).
+- ModelScope source / Studio: [Y15BeTa/pulsegate](https://modelscope.cn/studios/Y15BeTa/pulsegate). Runtime running (`Running`); console, status polling, replay comparison, signal injection, chat, NL rule editing, rollback, and public-demo hardware guards verified live on 2027-01-02.
+- ModelScope mirror revision (deployed app): `6497833b6b1a07b7c32c2423d02af1e4aa003360`, synced from GitHub `0996edf85eff25a1dcd51d4cd75d0856e76f0f39` with platform metadata retained.
+- Verified runtime & CI source revision: `0996edf85eff25a1dcd51d4cd75d0856e76f0f39` (original local MLX-LM evaluation baseline revision: `a603cbc8c1f6a529923bd8d940c67346deb38336`).
+- Hosted CI: [Python 3.11 and 3.12 tests, offline evaluation and builds passed](https://github.com/Y15BeTa/pulsegate/actions/runs/53283688285).
 - Registration form: https://modelscope.cn/events/455/signup (login required).
 
 ## Prepared project description (English)
@@ -42,8 +43,8 @@ This document maps the Topic 5.1 requirements to local deliverables and provides
 | Fixed-model low-concurrency comparison and failure analysis | `docs/evaluation.json`, technical report, audio cases | Verified on a small local model; broader quality evaluation remains future work |
 | Independent installation and one-command reproduction | `uv.lock`, `scripts/verify.sh`, wheel/sdist/source ZIP | Verified locally |
 | Recording and technical report | `docs/demo.mp4`, `docs/TECHNICAL_REPORT.md` | Prepared locally; inspect before publishing |
-| GitHub + ModelScope reciprocal open-source links | GitHub repository created; ModelScope URL pending | GitHub upload authorized; ModelScope pending |
-| Proposal approval / Mentor review | Existing Chinese proposal in the private project notes; English outline below | Submission/approval not confirmed |
+| GitHub + ModelScope reciprocal open-source links | Both source repositories published; reciprocal URLs in README | Complete in source documentation |
+| Proposal approval / Mentor review | Chinese proposal in private project notes; concise English proposal submitted via official signup form | Registration submitted; awaiting Mentor review |
 
 ## One-page proposal outline (English)
 
@@ -61,12 +62,19 @@ This document maps the Topic 5.1 requirements to local deliverables and provides
 
 ## External actions remaining
 
-1. Confirm registration status and submitter identity; obtain Mentor review of the proposal and final scope.
-2. GitHub publication is complete; preserve a fixed release revision for review.
-3. Complete ModelScope publication, create the replay-only Studio, then insert actual reciprocal URLs.
-4. Manually check real microphone speech and window sharing on the user's browser.
-5. Inspect the final recording and report, then submit the approved links and contribution statement.
+1. Registration submitted successfully (`您已成功提交报名`); await Mentor review of the proposal and initial screening result.
+2. GitHub publication (`Y15BeTa/pulsegate`) and hosted ModelScope Studio Docker deployment (`Y15BeTa/pulsegate`) are complete and verified online.
+3. Optional local owner check: manually test real physical microphone speech and window sharing on the owner's browser before finals.
+4. Inspect `docs/demo.mp4` and `docs/TECHNICAL_REPORT.md`, then submit the final links and personal contribution statement at the finals stage.
 
 Status checked 2027-01-01: the overall registration form is accessible and accepts registration after login; the topic page still displays a not-open label. Registration is not yet confirmed for this account. Required fields include real name, phone, email, WeChat ID, affiliation/title, ModelScope profile, topic preferences, proposal, team preference and discovery channel. Missing personal facts must be supplied by the owner.
 
-The [official Topic 5.1 page](https://yinchao-ms-aiht2027.ms.show/5.1.html) and [competition page](https://yinchao-ms-aiht2027.ms.show/) were checked on 2026-12-31. The competition page lists registration closing on 2027-01-10 at 18:00 Beijing time; the topic-specific button currently says registration is not open. Confirm the account/form status directly before submission.
+Status checked 2027-01-02: ModelScope login and the authorized Y15BeTa account registration succeeded. Public MIT Studio creation and complete source upload were verified in the platform file listing. Saving Docker deployment settings (free CPU, 2 vCPU / 8 GB, port 7860) failed with HTTP 400, code `10011402008`: "空间更新失败,信息:未绑定阿里云账号". No hosted app or successful build is claimed. The competition form is open after login; affiliation, student title, Topic 5.1 and project proposal were entered, but the form has not been submitted. Real name, email, WeChat ID, profile details, backup-topic choice, team preference and discovery channel still require completion or owner confirmation. No personal contact data or credentials are stored here.
+
+Registration update 2027-01-02: the owner supplied the required personal facts and confirmed individual participation. Topic 5.1 was submitted as the main topic; the optional backup topic was left empty. The platform rejected the original long proposal because serialized registration information may contain at most 1024 characters. A concise factual English proposal with the GitHub evidence link was accepted, and the page displayed "您已成功提交报名". This confirms submission, not Mentor acceptance. The verified profile link is https://modelscope.cn/profile/Y15BeTa . Alibaba Cloud phone-login verification is pending; account existence and binding have not yet been confirmed.
+
+Deployment update 2027-01-02: Alibaba Cloud phone login succeeded and the ModelScope identity authorization was accepted. No new Alibaba Cloud registration was needed. The previously blocked Docker settings were saved; the deployment was accepted on free CPU (2 vCPU / 8 GB), port 7860. Platform status is `CreatingBuildingImage`; dependency installation and application packaging passed, with image export in progress. A running app has not yet been verified. No credentials or personal contact data are stored in this repository.
+
+The [official Topic 5.1 page](https://yinchao-ms-aiht2027.ms.show/5.1.html) and [competition page](https://yinchao-ms-aiht2027.ms.show/) were checked on 2026-12-31. The registration page verified on 2027-01-02 lists registration closing on 2027-01-10 at 18:00 Beijing time.
+
+Runtime verification 2027-01-02: the initial hosted deployment returned HTTP 403 (`Cross-origin mutations are not allowed.`) on `POST` endpoints because `same_origin_mutations` compared `Origin` strictly against `Host`, which ModelScope Studio's reverse proxy (`21.0.0.1`) rewrites. Fixed in GitHub `0996edf85eff25a1dcd51d4cd75d0856e76f0f39` (allow `X-Forwarded-Host`/`X-Original-Host` and browser-enforced `Sec-Fetch-Site: same-origin`, keep cross-origin and sibling `same-site` blocked with 403, add `--proxy-headers` to `Dockerfile`, and clarify public-demo mode in the UI), synced to ModelScope Studio `6497833b6b1a07b7c32c2423d02af1e4aa003360`, and redeployed. Full live verification passed on `https://modelscope.cn/studios/Y15BeTa/pulsegate`: `GET /api/status` (200, `public_demo: true`), `POST /api/replay` (200: 258 → 27 LLM calls, 84,517 → 7,107 tokens `-91.6%`, 795.9 → 2.2 ms Chat P95 wait `-99.7%`, 100.0% P0 recall, 0.00% false alarms), `POST /api/ingest` (`+ Storm Noise` L1 drop & `+ P0 Urgent` alert), `POST /api/chat` NL rule update (`v1 → v2`, L1 `mem_pct.warn=90%`) and regular chat (`1.45 ms`, queue wait `0.037 ms`), `POST /api/rules/rollback` (`v2 → v1`), and `POST /api/ingest/live-system` cleanly guarded with 403 in public-demo mode. Use the Studio URL as the public entry; do not publish transient iframe authorization parameters.

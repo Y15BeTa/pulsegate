@@ -1,6 +1,6 @@
 # PulseGate Technical Report
 
-This report describes the implemented local prototype, reproducible measurements, and known failures for Topic 5.1; GitHub publication is authorized; ModelScope deployment and registration are pending.
+This report describes the implemented prototype, reproducible measurements, and known failures for Topic 5.1. Source is published on GitHub and ModelScope Studio, competition registration is submitted, and the hosted public replay Docker app is running and verified; Mentor review remains pending.
 
 Quick links: [demo recording](demo.mp4), [evaluation JSON](evaluation.json), [ASR cases](audio-evaluation.json), [source/reproduction](../README.md), [submission status](../SUBMISSION.md).
 
@@ -12,7 +12,7 @@ PulseGate is an event-driven Personal Agent harness for one or two admitted mode
 
 Implemented: typed event adapters, zero-token noise filtering, versioned four-action rules, bounded deduplication and aggregation, queued priority scheduling, automatic digest expiry, interactive chat, natural-language rule updates with fallback, rollback/export/optional private persistence, offline multimodal replay, baseline and ablations, real local-model measurements, optional local ASR, browser window sharing, host telemetry, and opt-in desktop notifications. Audio/images are processed in memory. The web runtime does not save user chat or model responses to checkpoints.
 
-The local delivery includes locked dependencies, a diagnostic command, one-command verification, CI configuration, wheel/sdist/source packaging, a public replay Docker configuration, and a recorded console walkthrough. [Hosted CI](https://github.com/Y15BeTa/pulsegate/actions/runs/52975250337) passed tests, offline evaluation and builds on Python 3.11 and 3.12. Docker image execution remains unverified because no local Docker runtime is available.
+The delivery includes locked dependencies, a diagnostic command, one-command verification, CI configuration, wheel/sdist/source packaging, a public replay Docker configuration, and a recorded console walkthrough. [Hosted CI](https://github.com/Y15BeTa/pulsegate/actions/runs/53283688285) passed tests, offline evaluation and builds on Python 3.11 and 3.12. The public replay Docker image is deployed and verified running on [ModelScope Studio (`Y15BeTa/pulsegate`)](https://modelscope.cn/studios/Y15BeTa/pulsegate) with replay comparison, signal injection, chat, NL rule editing, rollback, and public-demo hardware guards verified live on 2027-01-02.
 
 ## 3. Architecture and technical approach
 
@@ -97,7 +97,7 @@ Broader held-out user events, real microphone/environment noise, stronger local 
 
 ## 7. Contributor statement
 
-This is an individual project with AI-assisted engineering and verification. The owner must review the implementation and supply their own final contribution/identity statement. The public source repository is [Y15BeTa/pulsegate](https://github.com/Y15BeTa/pulsegate). No registration, Mentor approval, hosted Studio or final submission is asserted in this report.
+This is an individual project with AI-assisted engineering and verification. The owner must review the implementation and supply their own final contribution/identity statement. The public source repositories are [GitHub (`Y15BeTa/pulsegate`)](https://github.com/Y15BeTa/pulsegate) and [ModelScope Studio (`Y15BeTa/pulsegate`)](https://modelscope.cn/studios/Y15BeTa/pulsegate). Competition registration has been submitted; Mentor approval and final-stage acceptance are not asserted in this report.
 
 ## 8. Acknowledgements and sources
 
